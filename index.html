@@ -54,7 +54,16 @@
   .working { animation: bob 1.2s ease-in-out infinite; }
   .resting { animation: sway 3.4s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
   .screen { animation: glow 2.2s ease-in-out infinite; }
-  @media (prefers-reduced-motion: reduce) { .working, .resting, .screen { animation: none; } }
+  @keyframes passoA { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(-7px) } }
+  @keyframes passoB { 0%, 100% { transform: translateY(-7px) } 50% { transform: translateY(0) } }
+  @keyframes saltar { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(-3px) } }
+  @keyframes teclar { 0% { transform: translateY(0) } 100% { transform: translateY(-5px) } }
+  .andar .perna1 { animation: passoA .45s linear infinite; }
+  .andar .perna2 { animation: passoB .45s linear infinite; }
+  .andar .resting { animation: saltar .225s linear infinite; }
+  .working .braco1 { animation: teclar .18s ease-in-out infinite alternate; }
+  .working .braco2 { animation: teclar .18s ease-in-out .09s infinite alternate; }
+  @media (prefers-reduced-motion: reduce) { .working, .resting, .screen, .andar *, .braco1, .braco2 { animation: none !important; } }
   @media (max-width: 640px) { .kpi { text-align: left; } th:nth-child(4), td:nth-child(4) { display: none; } }
 </style>
 </head>
@@ -253,18 +262,17 @@ function planta(g, x, y) {
     el("circle", { cx: a + dx, cy: b + dy, r, fill: c }, g);
 }
 
-function boneco(g, x, y, r, sentado) {
-  const [a, b] = iso(x, y, 0);
+function boneco(g, a, b, r, sentado) {
   const k = el("g", { class: sentado ? "working" : "resting" }, g);
   el("ellipse", { cx: a, cy: b, rx: 22, ry: 9, fill: "#000", opacity: .35 }, k);
   if (!sentado) {
-    el("rect", { x: a - 12, y: b - 28, width: 9, height: 26, rx: 4, fill: "#475569" }, k);
-    el("rect", { x: a + 3, y: b - 28, width: 9, height: 26, rx: 4, fill: "#475569" }, k);
+    el("rect", { x: a - 12, y: b - 28, width: 9, height: 26, rx: 4, fill: "#475569", class: "perna1" }, k);
+    el("rect", { x: a + 3, y: b - 28, width: 9, height: 26, rx: 4, fill: "#475569", class: "perna2" }, k);
   }
   const base = sentado ? b - 18 : b - 26;
   el("rect", { x: a - 20, y: base - 40, width: 40, height: 42, rx: 13, fill: r.cor }, k);
-  el("rect", { x: a - 27, y: base - 34, width: 8, height: 24, rx: 4, fill: r.cor, opacity: .85 }, k);
-  el("rect", { x: a + 19, y: base - 34, width: 8, height: 24, rx: 4, fill: r.cor, opacity: .85 }, k);
+  el("rect", { x: a - 27, y: base - 34, width: 8, height: 24, rx: 4, fill: r.cor, opacity: .85, class: "braco1" }, k);
+  el("rect", { x: a + 19, y: base - 34, width: 8, height: 24, rx: 4, fill: r.cor, opacity: .85, class: "braco2" }, k);
   txt(k, a, base - 12, r.letra, { fill: "#0A0F1A", "font-size": 18, "font-weight": 800, "font-family": "Outfit", "text-anchor": "middle" });
   el("rect", { x: a - 19, y: base - 76, width: 38, height: 34, rx: 12, fill: "#E2E8F0" }, k);
   el("rect", { x: a - 14, y: base - 69, width: 28, height: 17, rx: 6, fill: "#0F172A" }, k);
@@ -277,13 +285,14 @@ function boneco(g, x, y, r, sentado) {
 }
 
 function balao(g, a, b, r) {
-  // etiqueta pequena por cima da cabeça: nome + resultado
-  const t = `${r.nome} ${pct(r.pct)}`, w = t.length * 8.4 + 22;
-  const cor = tom(r.lucro) === "up" ? "#34D399" : tom(r.lucro) === "down" ? "#F87171" : "#CBD5E1";
+  // por cima da cabeça: quanto o robô ganhou ou perdeu em euros (grande) e o nome (pequeno)
+  const t1 = usd(r.lucro), t2 = r.nome, w = Math.max(t1.length * 10.5, 64) + 20;
+  const cor = tom(r.lucro) === "up" ? "#34D399" : tom(r.lucro) === "down" ? "#F87171" : "#E2E8F0";
   const k = el("g", {}, g);
-  el("rect", { x: a - w / 2, y: b - 24, width: w, height: 24, rx: 12, fill: "#0B1222", stroke: cor, "stroke-width": 1.5, opacity: .95 }, k);
-  el("circle", { cx: a - w / 2 + 12, cy: b - 12, r: 4, fill: r.cor }, k);
-  txt(k, a + 5, b - 7.5, t, { fill: cor, "font-size": 13, "font-weight": 700, "font-family": "Outfit", "text-anchor": "middle" });
+  el("rect", { x: a - w / 2, y: b - 44, width: w, height: 40, rx: 10, fill: "#0B1222", stroke: cor, "stroke-width": 2, opacity: .96 }, k);
+  el("path", { d: `M${a - 6} ${b - 5} L${a} ${b + 2} L${a + 6} ${b - 5}Z`, fill: cor }, k);
+  txt(k, a, b - 24, t1, { fill: cor, "font-size": 17, "font-weight": 800, "font-family": "Outfit", "text-anchor": "middle" });
+  txt(k, a, b - 10, t2, { fill: r.cor, "font-size": 11, "font-weight": 700, "font-family": "Inter", "text-anchor": "middle" });
 }
 
 function secretaria(g, x, y, r) {
@@ -291,7 +300,7 @@ function secretaria(g, x, y, r) {
   caixa(g, x + 0.25, y - 0.75, 0.6, 0.55, 16, ["#334155", "#1E293B", "#0F172A"]);
   caixa(g, x + 0.25, y - 0.8, 0.6, 0.12, 52, ["#3F4C63", "#2A3548", "#1E293B"]);
   let topo = null;
-  if (r.comprado) topo = boneco(g, x + 0.55, y - 0.35, r, true);
+  if (r.comprado) topo = boneco(g, ...iso(x + 0.55, y - 0.35), r, true);
   caixa(g, x, y, 1.45, 0.85, 30, ["#E7DCCB", "#BBA98F", "#A08D74"]);
   // monitor
   const [mx, my] = iso(x + 1.05, y + 0.25, 30);
@@ -311,6 +320,47 @@ function secretaria(g, x, y, r) {
 }
 
 // lugares na zona de pausa, escolhidos para as etiquetas não se taparem
+// ---------- robôs a passear ----------
+const DESTINOS = [[2.0, 7.0], [3.5, 7.2], [5.0, 7.0], [6.0, 8.0], [4.5, 8.6], [3.6, 10.2], [2.5, 10.7], [1.1, 10.8], [5.5, 10.4], [4.3, 11.0], [6.1, 9.6], [1.6, 7.6]];
+const OBSTACULOS = [[0.3, 7.8, 1.6, 10.7], [1.7, 8.5, 3.3, 10.1], [0.2, 10.9, 2.0, 11.7], [3.3, 11.0, 3.9, 11.6]];
+const memoria = new Map();
+let atores = [], camadaCorpos = null, tAntes = 0;
+const parado = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const bloqueado = (x, y) => OBSTACULOS.some(([x0, y0, x1, y1]) => x > x0 && x < x1 && y > y0 && y < y1);
+function livre(a, b) { for (let i = 1; i <= 20; i++) if (bloqueado(a[0] + (b[0] - a[0]) * i / 20, a[1] + (b[1] - a[1]) * i / 20)) return false; return true; }
+function destino(s) {
+  for (let tent = 0; tent < 15; tent++) {
+    const d = DESTINOS[Math.floor(Math.random() * DESTINOS.length)];
+    const ocupado = atores.some((o) => o !== s && Math.hypot((o.tx ?? o.x) - d[0], (o.ty ?? o.y) - d[1]) < 0.9);
+    if (!ocupado && Math.hypot(d[0] - s.x, d[1] - s.y) > 0.5 && livre([s.x, s.y], d)) return d;
+  }
+  return null;
+}
+function colocar(s) {
+  const t = iso(s.x, s.y).map((n) => n.toFixed(1)).join(" ");
+  s.g.setAttribute("transform", `translate(${t})`);
+  s.b.setAttribute("transform", `translate(${t})`);
+  s.g.classList.toggle("andar", s.tx != null);
+}
+function passo(t) {
+  const dt = Math.min((t - tAntes) / 1000, 0.1); tAntes = t;
+  for (const s of atores) {
+    if (s.tx == null) {
+      s.espera -= dt;
+      if (s.espera <= 0) { const d = destino(s); if (d) [s.tx, s.ty] = d; else s.espera = 1; }
+    } else {
+      const dx = s.tx - s.x, dy = s.ty - s.y, dist = Math.hypot(dx, dy), v = 0.8 * dt;
+      if (dist <= v) { s.x = s.tx; s.y = s.ty; s.tx = s.ty = null; s.espera = 2 + Math.random() * 6; }
+      else { s.x += (dx / dist) * v; s.y += (dy / dist) * v; }
+    }
+    colocar(s);
+  }
+  // quem está mais à frente é desenhado por cima
+  if (camadaCorpos) [...atores].sort((p, q) => p.x + p.y - (q.x + q.y)).forEach((s) => camadaCorpos.appendChild(s.g));
+  requestAnimationFrame(passo);
+}
+if (!parado) requestAnimationFrame(passo);
+
 const PAUSA = [[0.9, 9.5], [1.9, 8.5], [2.9, 7.5], [3.9, 6.5], [2.8, 10.5], [3.85, 9.5], [4.9, 8.45], [5.95, 7.4]];
 
 function desenhar(d) {
@@ -322,13 +372,25 @@ function desenhar(d) {
   const baloes = [];
   // desenha por profundidade (de trás para a frente)
   const cenas = [...lugares.map((l) => ({ z: l.x + l.y, f: () => { const t = secretaria(svg, l.x, l.y, l.r); if (t) baloes.push([t, l.r]); } }))];
-  let p = 0;
-  for (const r of d.robos) if (!r.comprado) {
-    const [x, y] = PAUSA[p % PAUSA.length], sobe = p++ % 2 ? 28 : 0;  // etiquetas alternadas em altura
-    cenas.push({ z: x + y, f: () => { const [a, t] = boneco(svg, x, y, r, false); baloes.push([[a, t - sobe], r]); } });
-  }
   cenas.sort((a, b) => a.z - b.z).forEach((c) => c.f());
-  for (const [[a, b], r] of baloes) balao(svg, a, b, r);
+  // robôs em pausa: cada um é um "ator" que passeia pela zona do café
+  camadaCorpos = el("g", {}, svg);
+  const camadaBaloes = el("g", {}, svg);
+  for (const [[a, b], r] of baloes) balao(camadaBaloes, a, b, r);
+  let p = 0;
+  atores = d.robos.filter((r) => !r.comprado).map((r) => {
+    const antigo = memoria.get(r.nome);
+    const [x, y] = antigo ? [antigo.x, antigo.y] : PAUSA[p % PAUSA.length];
+    const s = antigo || { x, y, tx: null, espera: 0.5 + rnd() * 3 };
+    s.alto = 0; p++;
+    s.g = el("g", {}, camadaCorpos);
+    const topo = boneco(s.g, 0, 0, r, false)[1];
+    s.b = el("g", {}, camadaBaloes);
+    balao(s.b, 0, topo - s.alto, r);
+    memoria.set(r.nome, s);
+    return s;
+  });
+  for (const s of atores) colocar(s);
   // curva na parede
   const c = d.curva.map((q) => q[1]);
   if (c.length > 1) {
