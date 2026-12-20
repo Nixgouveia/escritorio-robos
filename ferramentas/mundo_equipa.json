@@ -1,0 +1,274 @@
+{
+ "inicio": "2026-12-21",
+ "capital": 1000,
+ "robos": [
+  {
+   "nome": "Atlas",
+   "letra": "A",
+   "cor": "hsl(43, 70%, 58%)",
+   "equipa": "MÉDIAS",
+   "est": "medias",
+   "p": {
+    "rapida": 10,
+    "lenta": 50
+   },
+   "teste_por_ano": 0.0204,
+   "teste_queda": -0.1525
+  },
+  {
+   "nome": "Atlas II",
+   "letra": "A",
+   "cor": "hsl(43, 67%, 55%)",
+   "equipa": "MÉDIAS",
+   "est": "medias",
+   "p": {
+    "rapida": 20,
+    "lenta": 100
+   },
+   "teste_por_ano": 0.0334,
+   "teste_queda": -0.1203
+  },
+  {
+   "nome": "Atlas III",
+   "letra": "A",
+   "cor": "hsl(43, 64%, 52%)",
+   "equipa": "MÉDIAS",
+   "est": "medias",
+   "p": {
+    "rapida": 30,
+    "lenta": 120
+   },
+   "teste_por_ano": 0.035,
+   "teste_queda": -0.132
+  },
+  {
+   "nome": "Atlas IV",
+   "letra": "A",
+   "cor": "hsl(43, 61%, 49%)",
+   "equipa": "MÉDIAS",
+   "est": "medias",
+   "p": {
+    "rapida": 10,
+    "lenta": 100
+   },
+   "teste_por_ano": 0.0241,
+   "teste_queda": -0.1491
+  },
+  {
+   "nome": "Atlas V",
+   "letra": "A",
+   "cor": "hsl(43, 58%, 46%)",
+   "equipa": "MÉDIAS",
+   "est": "medias",
+   "p": {
+    "rapida": 50,
+    "lenta": 150
+   },
+   "teste_por_ano": 0.0389,
+   "teste_queda": -0.1286
+  },
+  {
+   "nome": "Atlas VI",
+   "letra": "A",
+   "cor": "hsl(43, 55%, 43%)",
+   "equipa": "MÉDIAS",
+   "est": "medias",
+   "p": {
+    "rapida": 20,
+    "lenta": 200
+   },
+   "teste_por_ano": 0.0442,
+   "teste_queda": -0.1186
+  },
+  {
+   "nome": "Atlas VII",
+   "letra": "A",
+   "cor": "hsl(43, 52%, 40%)",
+   "equipa": "MÉDIAS",
+   "est": "medias",
+   "p": {
+    "rapida": 50,
+    "lenta": 200
+   },
+   "teste_por_ano": 0.0343,
+   "teste_queda": -0.1379
+  },
+  {
+   "nome": "Atlas VIII",
+   "letra": "A",
+   "cor": "hsl(43, 49%, 37%)",
+   "equipa": "MÉDIAS",
+   "est": "medias",
+   "p": {
+    "rapida": 100,
+    "lenta": 300
+   },
+   "teste_por_ano": 0.0436,
+   "teste_queda": -0.1201
+  },
+  {
+   "nome": "Rumo",
+   "letra": "R",
+   "cor": "hsl(172, 70%, 58%)",
+   "equipa": "MOMENTO",
+   "est": "momento",
+   "p": {
+    "janela": 60
+   },
+   "teste_por_ano": 0.0043,
+   "teste_queda": -0.204
+  },
+  {
+   "nome": "Rumo II",
+   "letra": "R",
+   "cor": "hsl(172, 67%, 55%)",
+   "equipa": "MOMENTO",
+   "est": "momento",
+   "p": {
+    "janela": 90
+   },
+   "teste_por_ano": 0.017,
+   "teste_queda": -0.2058
+  },
+  {
+   "nome": "Rumo III",
+   "letra": "R",
+   "cor": "hsl(172, 64%, 52%)",
+   "equipa": "MOMENTO",
+   "est": "momento",
+   "p": {
+    "janela": 120
+   },
+   "teste_por_ano": 0.0305,
+   "teste_queda": -0.1711
+  },
+  {
+   "nome": "Rumo IV",
+   "letra": "R",
+   "cor": "hsl(172, 61%, 49%)",
+   "equipa": "MOMENTO",
+   "est": "momento",
+   "p": {
+    "janela": 180
+   },
+   "teste_por_ano": 0.0411,
+   "teste_queda": -0.1527
+  },
+  {
+   "nome": "Rumo V",
+   "letra": "R",
+   "cor": "hsl(172, 58%, 46%)",
+   "equipa": "MOMENTO",
+   "est": "momento",
+   "p": {
+    "janela": 250
+   },
+   "teste_por_ano": 0.0326,
+   "teste_queda": -0.1459
+  },
+  {
+   "nome": "Ponte",
+   "letra": "P",
+   "cor": "hsl(265, 70%, 58%)",
+   "equipa": "RUTURA",
+   "est": "canal",
+   "p": {
+    "entrada": 50,
+    "saida": 10
+   },
+   "teste_por_ano": 0.0035,
+   "teste_queda": -0.1525
+  },
+  {
+   "nome": "Ponte II",
+   "letra": "P",
+   "cor": "hsl(265, 67%, 55%)",
+   "equipa": "RUTURA",
+   "est": "canal",
+   "p": {
+    "entrada": 50,
+    "saida": 20
+   },
+   "teste_por_ano": 0.009,
+   "teste_queda": -0.1532
+  },
+  {
+   "nome": "Ponte III",
+   "letra": "P",
+   "cor": "hsl(265, 64%, 52%)",
+   "equipa": "RUTURA",
+   "est": "canal",
+   "p": {
+    "entrada": 100,
+    "saida": 10
+   },
+   "teste_por_ano": 0.0035,
+   "teste_queda": -0.1285
+  },
+  {
+   "nome": "Ponte IV",
+   "letra": "P",
+   "cor": "hsl(265, 61%, 49%)",
+   "equipa": "RUTURA",
+   "est": "canal",
+   "p": {
+    "entrada": 100,
+    "saida": 20
+   },
+   "teste_por_ano": 0.0107,
+   "teste_queda": -0.1375
+  },
+  {
+   "nome": "Ponte V",
+   "letra": "P",
+   "cor": "hsl(265, 58%, 46%)",
+   "equipa": "RUTURA",
+   "est": "canal",
+   "p": {
+    "entrada": 100,
+    "saida": 50
+   },
+   "teste_por_ano": 0.0265,
+   "teste_queda": -0.1309
+  },
+  {
+   "nome": "Ponte VI",
+   "letra": "P",
+   "cor": "hsl(265, 55%, 43%)",
+   "equipa": "RUTURA",
+   "est": "canal",
+   "p": {
+    "entrada": 150,
+    "saida": 10
+   },
+   "teste_por_ano": 0.0123,
+   "teste_queda": -0.091
+  },
+  {
+   "nome": "Ponte VII",
+   "letra": "P",
+   "cor": "hsl(265, 52%, 40%)",
+   "equipa": "RUTURA",
+   "est": "canal",
+   "p": {
+    "entrada": 150,
+    "saida": 20
+   },
+   "teste_por_ano": 0.0186,
+   "teste_queda": -0.1063
+  },
+  {
+   "nome": "Ponte VIII",
+   "letra": "P",
+   "cor": "hsl(265, 49%, 37%)",
+   "equipa": "RUTURA",
+   "est": "canal",
+   "p": {
+    "entrada": 150,
+    "saida": 50
+   },
+   "teste_por_ano": 0.0316,
+   "teste_queda": -0.1143
+  }
+ ]
+}

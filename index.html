@@ -21,6 +21,10 @@
   .top { display: flex; flex-wrap: wrap; gap: 16px 32px; align-items: flex-end; justify-content: space-between; }
   h1 { margin: 0; font-size: clamp(30px, 4.4vw, 48px); line-height: 1.05; font-weight: 800; letter-spacing: -.5px; }
   .sub { margin: 8px 0 0; color: var(--muted); font-size: 15px; }
+  .salas { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+  .salas a { padding: 8px 16px; border-radius: 99px; border: 1px solid #2A3450; color: var(--muted); text-decoration: none; font: 600 14px Inter; background: rgba(255,255,255,.03); }
+  .salas a.on { color: #0A0F1A; background: #E9C77B; border-color: #E9C77B; }
+  .salas a small { opacity: .7; font-weight: 500; }
   .badge { display: inline-block; vertical-align: middle; margin-left: 10px; padding: 4px 12px; border-radius: 99px; font: 600 13px Inter; background: var(--gold); color: #1A1300; }
   .badge.sim { background: var(--violet); color: #140B2E; }
   .kpi { text-align: right; }
@@ -73,7 +77,8 @@
   <div class="top">
     <div>
       <h1>Escritório dos robôs <span class="badge" id="badge">DEMO · euros fictícios</span></h1>
-      <p class="sub" id="sub">A ligar à Binance…</p>
+      <p class="sub" id="sub">A carregar…</p>
+      <nav class="salas" aria-label="Salas"><a href="./" id="salaCripto">Sala Cripto <small>56 robôs</small></a><a href="./?sala=mundo" id="salaMundo">Sala Mundo <small>21 robôs · 14 mercados</small></a></nav>
     </div>
     <div class="kpi"><div class="num" id="total">—</div><span class="chip" id="chip">—</span></div>
   </div>
@@ -86,7 +91,7 @@
 </div>
 
 <main class="wrap">
-  <section><h2>Os robôs</h2><p class="muted" style="margin:-8px 0 16px">Uma sala de mercados com uma equipa por moeda; na mesma moeda, cada robô usa a sua variante de estratégia. Sentado na secretária = comprado; a passear na zona de descanso = fora do mercado. Por cima da cabeça: quanto ganhou ou perdeu, em euros.</p><div class="grid" id="cards"></div></section>
+  <section><h2>Os robôs</h2><p class="muted" id="intro" style="margin:-8px 0 16px">Uma sala de mercados com uma equipa por moeda; na mesma moeda, cada robô usa a sua variante de estratégia. Sentado na secretária = comprado; a passear na zona de descanso = fora do mercado. Por cima da cabeça: quanto ganhou ou perdeu, em euros.</p><div class="grid" id="cards"></div></section>
   <section><h2>Carteira desde o início</h2><svg id="grafico"></svg><p class="muted" id="legenda"></p></section>
   <section><h2>Últimas operações</h2><div id="ops"></div></section>
 </main>
@@ -174,6 +179,28 @@ const ROBOS = [
   {"par": "XRPUSDT", "nome": "Xira XIV", "cor": "hsl(200, 30%, 65%)", "letra": "X", "est": "canal", "p": {"entrada": 120, "saida": 30}}
 ].map((r, _, todos) => ({ ...r, ...((e) => ({ nome_est: e.nome, txt: e.txt }))(ESTRATEGIA[r.est](r.p)), capital: CAPITAL / todos.length, inicio: INICIO_DEMO }));
 
+const SALA = new URLSearchParams(location.search).get("sala") === "mundo" ? "mundo" : "cripto";
+let MUNDO = null;   // último mundo.json lido
+const NOME_EST_MUNDO = {
+  medias: (p) => [`Médias ${p.rapida}/${p.lenta} dias`, `compra se a média de ${p.rapida} dias está acima da de ${p.lenta}, short se está abaixo`],
+  momento: (p) => [`Momento ${p.janela} dias`, `compra o que subiu nos últimos ${p.janela} dias, short no que caiu`],
+  canal: (p) => [`Rutura ${p.entrada}/${p.saida} dias`, `compra acima do máximo de ${p.entrada} dias, short abaixo do mínimo; sai no canal de ${p.saida}`],
+};
+async function robosMundo() {
+  const j = await (await fetch(`mundo.json?v=${Math.floor(Date.now() / 600000)}`)).json();
+  MUNDO = j;
+  const inicioMs = Date.parse(j.inicio + "T00:00:00Z");
+  return j.robos.map((r) => {
+    const [nome_est, regra] = NOME_EST_MUNDO[r.est](r.p);
+    return { ...r, par: r.equipa, nome_est, inicioMs, preco: null, precoTxt: "14 mercados", fracao: r.exposicao,
+      comprado: r.compra.length + r.short.length > 0, lucro: r.valor - r.capital,
+      txt: `${regra} · no teste 2019–2026: ${pct(r.teste_por_ano)}/ano, pior queda ${pct(r.teste_queda)}` };
+  });
+}
+const precoDe = (r) => r.precoTxt ?? `${fmt(r.preco, r.preco > 100 ? 0 : r.preco > 1 ? 2 : 4)} $`;
+const estadoDe = (r) => SALA === "mundo" ? `${r.compra.length} compras · ${r.short.length} shorts`
+  : r.comprado ? (r.fracao < 0.95 ? `comprado ${fmt(r.fracao * 100, 0)}%` : "comprado") : "fora do mercado";
+
 // ---------- utilidades ----------
 const NS = "http://www.w3.org/2000/svg";
 const el = (t, a, p) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); p && p.appendChild(e); return e; };
@@ -250,7 +277,7 @@ async function robo(r, desde, cache) {
 
 async function calcular(desde) {
   const cache = {};
-  const robos = await Promise.all(ROBOS.map((r) => robo(r, desde, cache)));
+  const robos = SALA === "mundo" ? await robosMundo() : await Promise.all(ROBOS.map((r) => robo(r, desde, cache)));
   const dias = new Map();
   for (const r of robos) {
     const ultimo = new Map();
@@ -264,7 +291,7 @@ async function calcular(desde) {
   const capital = robos.reduce((s, r) => s + r.capital, 0);
   let total = robos.reduce((s, r) => s + r.valor, 0);
   if (Math.abs(total - capital) < 0.02) total = capital;
-  return { simulacao: !!desde, inicio: Math.min(...robos.map((r) => r.inicioMs)), capital, total, curva, robos };
+  return { simulacao: SALA === "mundo" ? !!MUNDO.simulacao : !!desde, inicio: Math.min(...robos.map((r) => r.inicioMs)), capital, total, curva, robos };
 }
 
 
@@ -475,7 +502,7 @@ function desenharLED(tempo) {
   ctx.fillStyle = "#050A14"; ctx.fillRect(0, 0, W, H);
   ctx.strokeStyle = "rgba(94,168,255,.08)"; ctx.lineWidth = 1;
   for (let x = 0; x < W; x += 32) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
-  if (!ledDados) { ctx.fillStyle = "#93A0BC"; ctx.font = "600 48px Inter"; ctx.fillText("A ligar à Binance…", 60, 120); ledTex.needsUpdate = true; return; }
+  if (!ledDados) { ctx.fillStyle = "#93A0BC"; ctx.font = "600 48px Inter"; ctx.fillText("A carregar…", 60, 120); ledTex.needsUpdate = true; return; }
   const d = ledDados, ganho = d.total - d.capital, cor = Math.abs(ganho) < 0.005 ? "#E2E8F0" : ganho > 0 ? "#34D399" : "#F87171";
   ctx.textBaseline = "alphabetic";
   ctx.fillStyle = "#93A0BC"; ctx.font = "600 34px Inter"; ctx.fillText(d.simulacao ? "CARTEIRA · SIMULAÇÃO" : "CARTEIRA · DEMO", 60, 80);
@@ -494,12 +521,13 @@ function desenharLED(tempo) {
   } else { ctx.setLineDash([]); ctx.fillStyle = "#93A0BC"; ctx.font = "500 30px Inter"; ctx.fillText("o gráfico aparece com o passar dos dias", x0, 220); }
   // moedas
   let y = 100;
-  ctx.font = "600 26px Inter"; ctx.fillStyle = "#93A0BC"; ctx.fillText("MOEDA        PREÇO          7 DIAS     EQUIPA", 1400, 66);
+  ctx.font = "600 26px Inter"; ctx.fillStyle = "#93A0BC"; if (SALA === "mundo") [["EQUIPA", 1400], ["ROBÔS", 1610], ["2 MESES", 1740], ["RESULT.", 1880]].forEach(([t, x]) => ctx.fillText(t, x, 66));
+  else ctx.fillText("MOEDA        PREÇO          7 DIAS     EQUIPA", 1400, 66);
   for (const a of ANDARES_3D) {
     const rs = d.robos.filter((r) => r.par === a.par); if (!rs.length) continue;
     const r0 = rs[0], v = r0.recente, var7 = v[v.length - 1] / v[0] - 1, lucro = rs.reduce((s, r) => s + r.lucro, 0);
     ctx.font = "800 34px Outfit"; ctx.fillStyle = r0.cor; ctx.fillText(r0.par.replace("USDT", ""), 1400, y);
-    ctx.fillStyle = "#E2E8F0"; ctx.font = "600 32px Inter"; ctx.fillText(`${fmt(r0.preco, r0.preco > 100 ? 0 : r0.preco > 1 ? 2 : 4)} $`, 1530, y);
+    ctx.fillStyle = "#E2E8F0"; ctx.font = "600 32px Inter"; if (SALA === "mundo") ctx.fillText(String(rs.length), 1610, y); else ctx.fillText(precoDe(r0), 1530, y);
     ctx.fillStyle = var7 >= 0 ? "#34D399" : "#F87171"; ctx.fillText(pct(var7), 1740, y);
     ctx.fillStyle = Math.abs(lucro) < 0.005 ? "#E2E8F0" : lucro > 0 ? "#34D399" : "#F87171"; ctx.fillText(usd(lucro), 1880, y);
     y += 56;
@@ -563,7 +591,7 @@ function desenharEquipa(e, d) {
   const m = e.monitor.ctx, v = r0.recente, lo = Math.min(...v), hi = Math.max(...v), sp = hi - lo || 1, sobe = v[v.length - 1] >= v[0];
   m.fillStyle = "#07101F"; m.fillRect(0, 0, 256, 160);
   m.fillStyle = "#E2E8F0"; m.font = "700 22px Inter"; m.fillText(r0.par.replace("USDT", ""), 12, 28);
-  m.fillStyle = sobe ? "#34D399" : "#F87171"; m.font = "600 20px Inter"; m.fillText(`${fmt(r0.preco, r0.preco > 100 ? 0 : r0.preco > 1 ? 2 : 4)} $`, 110, 28);
+  m.fillStyle = sobe ? "#34D399" : "#F87171"; m.font = "600 20px Inter"; m.fillText(precoDe(r0), 110, 28);
   m.strokeStyle = sobe ? "#34D399" : "#F87171"; m.lineWidth = 3; m.beginPath();
   v.forEach((p, i) => { const x = 10 + (i / (v.length - 1)) * 236, y = 150 - ((p - lo) / sp) * 104; i ? m.lineTo(x, y) : m.moveTo(x, y); }); m.stroke();
   e.monitor.t.needsUpdate = true;
@@ -676,7 +704,7 @@ function mostrarFicha(nome) {
   f.innerHTML = `<button class="fechar" aria-label="Fechar">×</button>
     <div class="who"><span class="dot" style="background:${r.cor}">${esc(r.letra)}</span><div>${esc(r.nome)}<div class="muted" style="font-size:13px;font-weight:400">${esc(r.par.replace("USDT", ""))} · ${esc(r.nome_est)}</div></div></div>
     <div class="row"><span class="val">${fmt(r.valor)} €</span><span class="pl ${tom(r.lucro)}">${usd(r.lucro)} · ${pct(r.pct)}</span></div>
-    <div class="muted" style="font-size:14px">${r.comprado ? (r.fracao < 0.95 ? `A trabalhar: comprado com ${fmt(r.fracao * 100, 0)}% do dinheiro dele.` : "A trabalhar: comprado.") : "Fora do mercado, à espera de uma tendência de subida."}</div>
+    <div class="muted" style="font-size:14px">${SALA === "mundo" ? `Comprado em: ${esc(r.compra.join(", ") || "nada")}.<br>Short (aposta na descida) em: ${esc(r.short.join(", ") || "nada")}.` : r.comprado ? (r.fracao < 0.95 ? `A trabalhar: comprado com ${fmt(r.fracao * 100, 0)}% do dinheiro dele.` : "A trabalhar: comprado.") : "Fora do mercado, à espera de uma tendência de subida."}</div>
     <div class="muted" style="font-size:13px">${esc(r.txt)} · ${r.ops.length} operações</div>`;
   f.querySelector(".fechar").onclick = () => mostrarFicha(null);
 }
@@ -816,15 +844,17 @@ function painel(d) {
   const b = document.getElementById("badge");
   b.textContent = d.simulacao ? `SIMULAÇÃO desde ${dataTxt(d.inicio).slice(0, 10)}` : "DEMO · euros fictícios";
   b.className = d.simulacao ? "badge sim" : "badge";
-  document.getElementById("sub").textContent = `${d.robos.length} robôs · ${new Set(d.robos.map((r) => r.par)).size} moedas · 3 estratégias · velas de 4 h · desde ${dataTxt(d.inicio)} UTC`;
+  document.getElementById("sub").textContent = SALA === "mundo"
+    ? `Sala Mundo · ${d.robos.length} robôs · 14 mercados (ações, obrigações, ouro, prata, petróleo, agricultura, dólar, euro, iene) · compram e fazem short · velas diárias · demo desde ${MUNDO.inicio}`
+    : `Sala Cripto · ${d.robos.length} robôs · ${new Set(d.robos.map((r) => r.par)).size} moedas · 3 estratégias · velas de 4 h · desde ${dataTxt(d.inicio)} UTC`;
   document.getElementById("total").textContent = `${fmt(d.total)} €`;
   const chip = document.getElementById("chip");
   chip.textContent = `${usd(d.total - d.capital)} · ${pct(d.total / d.capital - 1)}`;
   chip.className = "chip " + tom(d.total - d.capital);
   document.getElementById("cards").innerHTML = d.robos.map((r) => `
     <div class="card">
-      <div class="row"><div class="who"><span class="dot" style="background:${r.cor}">${esc(r.letra)}</span><div>${esc(r.nome)}<div class="muted" style="font-size:13px;font-weight:400">${esc(r.par.replace("USDT", ""))} · ${fmt(r.preco, r.preco > 100 ? 0 : r.preco > 1 ? 2 : 4)} $</div></div></div>
-      <span class="state ${r.comprado ? "on" : ""}">${r.comprado ? (r.fracao < 0.95 ? `comprado ${fmt(r.fracao * 100, 0)}%` : "comprado") : "fora do mercado"}</span></div>
+      <div class="row"><div class="who"><span class="dot" style="background:${r.cor}">${esc(r.letra)}</span><div>${esc(r.nome)}<div class="muted" style="font-size:13px;font-weight:400">${esc(r.par.replace("USDT", ""))} · ${esc(precoDe(r))}</div></div></div>
+      <span class="state ${r.comprado ? "on" : ""}">${estadoDe(r)}</span></div>
       <div class="muted" style="font-size:13px" title="${esc(r.txt)}">${esc(r.nome_est || r.nome)}</div>
       ${spark(r.recente, r.recente[r.recente.length - 1] >= r.recente[0] ? "#34D399" : "#F87171")}
       <div class="row"><span class="val">${fmt(r.valor)} €</span><span class="pl ${tom(r.lucro)}">${usd(r.lucro)} · ${pct(r.pct)}</span></div>
@@ -833,9 +863,12 @@ function painel(d) {
   grafico(d);
   const ops = d.robos.flatMap((r) => r.ops.map((o) => ({ ...o, r }))).sort((a, b) => b.t - a.t).slice(0, 10);
   document.getElementById("ops").innerHTML = ops.length
-    ? `<table><thead><tr><th>Quando (UTC)</th><th>Robô</th><th>Ação</th><th>Preço</th></tr></thead><tbody>${ops.map((o) => `<tr><td>${dataTxt(o.t)}</td><td style="color:${o.r.cor};font-weight:600">${esc(o.r.nome)}</td><td class="${o.acao === "COMPRA" ? "up" : "down"}">${o.acao}</td><td>${fmt(o.preco, o.preco > 100 ? 0 : o.preco > 1 ? 2 : 4)} $</td></tr>`).join("")}</tbody></table>`
+    ? `<table><thead><tr><th>Quando (UTC)</th><th>Robô</th><th>Ação</th><th>Preço</th></tr></thead><tbody>${ops.map((o) => `<tr><td>${SALA === "mundo" ? dataTxt(o.t).slice(0, 10) + " (abertura)" : dataTxt(o.t)}</td><td style="color:${o.r.cor};font-weight:600">${esc(o.r.nome)}</td><td class="${o.acao.startsWith("COMPRA") ? "up" : o.acao.startsWith("SAI") ? "" : "down"}">${esc(o.acao)}</td><td>${fmt(o.preco, o.preco > 100 ? 0 : o.preco > 1 ? 2 : 4)} $</td></tr>`).join("")}</tbody></table>`
+    : SALA === "mundo" ? '<p class="muted">Ainda sem operações: os robôs entram nos mercados na abertura de Nova Iorque de segunda-feira, 21/12 (14h30 em Portugal).</p>'
     : '<p class="muted">Ainda sem operações: os robôs esperam por uma tendência de subida para comprar.</p>';
-  document.getElementById("rodape").textContent = `Atualizado ${dataTxt(Date.now())} UTC · preços ao vivo da Binance, atualiza sozinho a cada minuto · euros fictícios (ganhos e perdas em % iguais aos da moeda) · resultados passados não garantem resultados futuros · não é recomendação de investimento.`;
+  document.getElementById("rodape").textContent = SALA === "mundo"
+    ? `Preços diários do Yahoo Finance até ao fecho de ${MUNDO.ultimo_dia}, atualizados sozinhos pelo GitHub em cada dia útil · ETF que seguem cada mercado · custos 0,05% por operação e 1%/ano nos shorts · euros fictícios · resultados passados não garantem resultados futuros · não é recomendação de investimento.`
+    : `Atualizado ${dataTxt(Date.now())} UTC · preços ao vivo da Binance, atualiza sozinho a cada minuto · euros fictícios (ganhos e perdas em % iguais aos da moeda) · resultados passados não garantem resultados futuros · não é recomendação de investimento.`;
 }
 
 new ResizeObserver(() => ultimo && grafico(ultimo)).observe(document.getElementById("grafico"));
@@ -849,6 +882,11 @@ async function atualizar() {
   } catch (e) {
     document.getElementById("rodape").textContent = `Sem ligação aos preços (${e.message}). Tento outra vez daqui a um minuto.`;
   }
+}
+document.getElementById(SALA === "mundo" ? "salaMundo" : "salaCripto").classList.add("on");
+if (SALA === "mundo") {
+  document.getElementById("intro").textContent = "Robôs de tendência em 14 mercados tradicionais, em 3 equipas (uma por estratégia). Cada robô reparte o dinheiro pelos 14 mercados: compra o que está a subir e faz short (aposta na descida) no que está a cair, com o risco de cada mercado controlado. Por isso estão quase sempre sentados a trabalhar. Por cima da cabeça: quanto ganhou ou perdeu, em euros.";
+  document.title = "Escritório dos robôs · Sala Mundo";
 }
 document.fonts.ready.then(() => { atualizar(); setInterval(atualizar, 60000); });
 

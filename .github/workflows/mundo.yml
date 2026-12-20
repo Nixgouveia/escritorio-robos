@@ -1,0 +1,25 @@
+name: Sala Mundo (preços diários)
+on:
+  schedule:
+    - cron: "15 22 * * 1-5"   # depois do fecho de Nova Iorque
+    - cron: "15 6 * * 2-6"    # segunda tentativa de manhã
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: mundo
+jobs:
+  atualizar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pandas numpy
+      - run: python ferramentas/mundo.py
+      - name: Guardar mundo.json
+        run: |
+          git config user.name "robo-mundo"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add mundo.json
+          git diff --cached --quiet || (git commit -m "Sala Mundo: preços de $(date -u +%F)" && git push)
