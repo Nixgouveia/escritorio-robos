@@ -81,7 +81,7 @@
 <div class="scene"><div class="wrap"><svg id="cena" viewBox="0 0 1200 1270" role="img" aria-label="Prédio com um andar por estratégia e os robôs de trading"></svg></div></div>
 
 <main class="wrap">
-  <section><h2>Os robôs</h2><p class="muted" style="margin:-8px 0 16px">Cada andar do prédio é uma estratégia. Robô sentado na secretária = comprado; a passear na sala de descanso = fora do mercado. Por cima da cabeça: quanto ganhou ou perdeu, em euros. A Nera e o Nico seguem a mesma moeda (NEAR) com estratégias diferentes.</p><div class="grid" id="cards"></div></section>
+  <section><h2>Os robôs</h2><p class="muted" style="margin:-8px 0 16px">Cada andar do prédio é uma moeda, com vários robôs a negociá-la — cada um com a sua variante de estratégia. Robô sentado na secretária = comprado; a passear na sala de descanso = fora do mercado. Por cima da cabeça: quanto ganhou ou perdeu, em euros.</p><div class="grid" id="cards"></div></section>
   <section><h2>Carteira desde o início</h2><svg id="grafico"></svg><p class="muted" id="legenda"></p></section>
   <section><h2>Últimas operações</h2><div id="ops"></div></section>
 </main>
@@ -95,19 +95,28 @@ const INICIO_DEMO = "2026-12-20T12:00:00Z";  // igual a demo/equipa.json
 const CUSTO = 0.0015, H4 = 4 * 3600 * 1000, AQUECER = 520, CAPITAL = 1000;
 // a equipa: igual a demo/equipa.json (só entram robôs aprovados no laboratório)
 const ESTRATEGIA = {
-  medias: { nome: "Tendência (médias 10/200)", txt: "Comprado enquanto a média de 10 velas está acima da de 200." },
-  canal: { nome: "Rutura de canal (120/10)", txt: "Compra quando bate o máximo de 20 dias; sai ao perder o mínimo de ~2 dias." },
-  momento: { nome: "Momento + risco (180)", txt: "Comprado se subiu nos últimos 30 dias; investe menos quando o mercado está agitado." },
+  medias: (p) => ({ nome: `Tendência · médias ${p.rapida}/${p.lenta}`, txt: `Comprado enquanto a média de ${p.rapida} velas está acima da de ${p.lenta}.` }),
+  canal: (p) => ({ nome: `Rutura de canal · ${p.entrada}/${p.saida}`, txt: `Compra ao bater o máximo de ${p.entrada} velas; sai ao perder o mínimo de ${p.saida}.` }),
+  momento: (p) => ({ nome: `Momento · ${p.janela} velas`, txt: `Comprado se subiu nas últimas ${p.janela} velas; investe menos quando o mercado está agitado (alvo ${p.alvo}).` }),
 };
 const ROBOS = [
-  { par: "BTCUSDT", nome: "Bit", cor: "#F7931A", letra: "₿", est: "medias" },
-  { par: "BNBUSDT", nome: "Bina", cor: "#FCD535", letra: "B", est: "medias" },
-  { par: "DOGEUSDT", nome: "Dogo", cor: "#D9B54A", letra: "Ð", est: "momento" },
-  { par: "TRXUSDT", nome: "Trix", cor: "#FF6B6B", letra: "T", est: "momento" },
-  { par: "NEARUSDT", nome: "Nera", cor: "#2DD4BF", letra: "N", est: "canal" },
-  { par: "NEARUSDT", nome: "Nico", cor: "#60A5FA", letra: "N", est: "momento" },
-  { par: "UNIUSDT", nome: "Uni", cor: "#F472B6", letra: "U", est: "canal" },
-].map((r) => ({ ...r, capital: CAPITAL / 7, inicio: INICIO_DEMO }));
+  {"par": "BTCUSDT", "nome": "Bit", "cor": "#F7931A", "letra": "₿", "est": "medias", "p": {"rapida": 10, "lenta": 200}},
+  {"par": "BTCUSDT", "nome": "Bitó", "cor": "#FFB45C", "letra": "₿", "est": "medias", "p": {"rapida": 20, "lenta": 200}},
+  {"par": "BTCUSDT", "nome": "Bitinho", "cor": "#C76F0A", "letra": "₿", "est": "medias", "p": {"rapida": 10, "lenta": 300}},
+  {"par": "BNBUSDT", "nome": "Bina", "cor": "#FCD535", "letra": "B", "est": "medias", "p": {"rapida": 10, "lenta": 300}},
+  {"par": "BNBUSDT", "nome": "Binó", "cor": "#FFE680", "letra": "B", "est": "medias", "p": {"rapida": 20, "lenta": 300}},
+  {"par": "BNBUSDT", "nome": "Binita", "cor": "#D4AF0E", "letra": "B", "est": "medias", "p": {"rapida": 10, "lenta": 200}},
+  {"par": "DOGEUSDT", "nome": "Dogo", "cor": "#D9B54A", "letra": "Ð", "est": "momento", "p": {"janela": 180, "alvo": 0.3}},
+  {"par": "DOGEUSDT", "nome": "Doguito", "cor": "#F0D78A", "letra": "Ð", "est": "momento", "p": {"janela": 90, "alvo": 0.3}},
+  {"par": "TRXUSDT", "nome": "Trix", "cor": "#FF6B6B", "letra": "T", "est": "momento", "p": {"janela": 180, "alvo": 0.3}},
+  {"par": "TRXUSDT", "nome": "Trixa", "cor": "#FF9C9C", "letra": "T", "est": "momento", "p": {"janela": 180, "alvo": 0.5}},
+  {"par": "TRXUSDT", "nome": "Trixo", "cor": "#D94848", "letra": "T", "est": "momento", "p": {"janela": 90, "alvo": 0.3}},
+  {"par": "NEARUSDT", "nome": "Nera", "cor": "#2DD4BF", "letra": "N", "est": "canal", "p": {"entrada": 120, "saida": 10}},
+  {"par": "NEARUSDT", "nome": "Neko", "cor": "#60A5FA", "letra": "N", "est": "canal", "p": {"entrada": 120, "saida": 20}},
+  {"par": "NEARUSDT", "nome": "Nico", "cor": "#7EE8D9", "letra": "N", "est": "momento", "p": {"janela": 180, "alvo": 0.3}},
+  {"par": "NEARUSDT", "nome": "Nina", "cor": "#3B82F6", "letra": "N", "est": "momento", "p": {"janela": 90, "alvo": 0.5}},
+  {"par": "NEARUSDT", "nome": "Nuno", "cor": "#14B8A6", "letra": "N", "est": "momento", "p": {"janela": 90, "alvo": 0.3}}
+].map((r, _, todos) => ({ ...r, ...((e) => ({ nome_est: e.nome, txt: e.txt }))(ESTRATEGIA[r.est](r.p)), capital: CAPITAL / todos.length, inicio: INICIO_DEMO }));
 
 // ---------- utilidades ----------
 const NS = "http://www.w3.org/2000/svg";
@@ -149,34 +158,35 @@ async function velas(par, desde) {
 function sma(v, n, i) { if (i + 1 < n) return NaN; let s = 0; for (let k = i - n + 1; k <= i; k++) s += v[k]; return s / n; }
 
 // posição desejada (0 a 1) no fecho de cada vela — as mesmas regras de estrategias.py
-function posicoes(est, k) {
-  const f = k.map((x) => x.fecha), n = k.length, p = new Array(n).fill(0);
-  if (est === "medias") for (let i = 0; i < n; i++) p[i] = sma(f, 10, i) > sma(f, 200, i) ? 1 : 0;
+function posicoes(est, k, p) {
+  const f = k.map((x) => x.fecha), n = k.length, q = new Array(n).fill(0);
+  if (est === "medias") for (let i = 0; i < n; i++) q[i] = sma(f, p.rapida, i) > sma(f, p.lenta, i) ? 1 : 0;
   if (est === "canal") {
     let e = 0;
     for (let i = 0; i < n; i++) {
-      if (i >= 120) { let hi = -Infinity; for (let j = i - 120; j < i; j++) hi = Math.max(hi, k[j].max); if (f[i] > hi) { e = 1; p[i] = 1; continue; } }
-      if (i >= 10) { let lo = Infinity; for (let j = i - 10; j < i; j++) lo = Math.min(lo, k[j].min); if (f[i] < lo) e = 0; }
-      p[i] = e;
+      if (i >= p.entrada) { let hi = -Infinity; for (let j = i - p.entrada; j < i; j++) hi = Math.max(hi, k[j].max); if (f[i] > hi) { e = 1; q[i] = 1; continue; } }
+      if (i >= p.saida) { let lo = Infinity; for (let j = i - p.saida; j < i; j++) lo = Math.min(lo, k[j].min); if (f[i] < lo) e = 0; }
+      q[i] = e;
     }
   }
   if (est === "momento") {
     const r = f.map((v, i) => (i ? v / f[i - 1] - 1 : NaN));
-    for (let i = 180; i < n; i++) {
-      let m = 0; for (let j = i - 179; j <= i; j++) m += r[j]; m /= 180;
-      let q = 0; for (let j = i - 179; j <= i; j++) q += (r[j] - m) ** 2;
-      const vol = Math.sqrt(q / 179) * Math.sqrt(6 * 365);
-      p[i] = f[i] / f[i - 180] - 1 > 0 ? Math.min(0.3 / vol, 1) : 0;
+    const J = p.janela;
+    for (let i = J; i < n; i++) {
+      let m = 0; for (let j = i - J + 1; j <= i; j++) m += r[j]; m /= J;
+      let v2 = 0; for (let j = i - J + 1; j <= i; j++) v2 += (r[j] - m) ** 2;
+      const vol = Math.sqrt(v2 / (J - 1)) * Math.sqrt(6 * 365);
+      q[i] = f[i] / f[i - J] - 1 > 0 ? Math.min(p.alvo / vol, 1) : 0;
     }
   }
-  return p;
+  return q;
 }
 
 async function robo(r, desde, cache) {
   const inicio = Date.parse(desde ? desde + "T00:00:00Z" : r.inicio);
   if (!cache[r.par]) cache[r.par] = Promise.all([velas(r.par, Math.min(inicio, Date.now() - 50 * H4) - AQUECER * H4), json(`${API}/ticker/price?symbol=${r.par}`)]);
   const [k, tick] = await cache[r.par];
-  const preco = +tick.price, alvo = posicoes(r.est, k);
+  const preco = +tick.price, alvo = posicoes(r.est, k, r.p);
   const i0 = k.findIndex((x) => x.t >= inicio);
   let v = 1, antes = 0; const ops = [], curva = [];
   if (i0 >= 0 && k.length - i0 >= 2) {
@@ -247,13 +257,11 @@ function balao(g, a, b, r) {
 }
 
 
-// ---------- prédio: um andar por estratégia ----------
+// ---------- prédio: um andar por moeda, vários robôs em cada andar ----------
 const VW = 1200, TETO = 130, ALT = 280, LOBBY = 210;
-const ANDARES = [
-  { est: "medias", nome: "TENDÊNCIA", sub: "médias 10 / 200", parede: ["#E3A367", "#C9824A"] },
-  { est: "canal", nome: "RUTURA DE CANAL", sub: "máximos de 20 dias", parede: ["#DDB07A", "#C38E57"] },
-  { est: "momento", nome: "MOMENTO + RISCO", sub: "tendência de 30 dias", parede: ["#D99A6C", "#BF7B4E"] },
-];
+const NOME_MOEDA = { BTCUSDT: "BITCOIN", BNBUSDT: "BNB", DOGEUSDT: "DOGECOIN", TRXUSDT: "TRON", NEARUSDT: "NEAR", ETHUSDT: "ETHEREUM", SOLUSDT: "SOLANA" };
+const PAREDES = [["#E3A367", "#C9824A"], ["#DDB07A", "#C38E57"], ["#D99A6C", "#BF7B4E"], ["#E0AB72", "#C68A50"], ["#D6A06E", "#BB7F4F"]];
+const ANDARES = [...new Set(ROBOS.map((r) => r.par))].map((par, i) => ({ par, nome: NOME_MOEDA[par] || par.replace("USDT", ""), parede: PAREDES[i % PAREDES.length] }));
 const VH = TETO + ANDARES.length * ALT + LOBBY + 50;
 // geometria de cada andar (vista de frente, com profundidade): u = 0..1 da esquerda para a direita, d = 0 (fundo) a 1 (frente)
 function geo(i, alt = ALT) { const yT = TETO + i * ALT, yB = yT + alt; return { yT, yC: yT + 16, yW: yT + 36, yF: yB - 74, yB }; }
@@ -333,14 +341,13 @@ function placa(svg, x, y, titulo, sub) {
 
 function quadro(svg, i, robos) {
   // painel de cotações na parede, um por andar
-  const g = geo(i), x0 = 640, w = 360, y0 = g.yW + 10, h = 20 + robos.length * 18;
-  el("rect", { x: x0, y: y0, width: w, height: h, rx: 4, fill: "#0B1222", stroke: "#2A3550", "stroke-width": 3 }, svg);
-  robos.forEach((r, j) => {
-    const y = y0 + 22 + j * 18, sobe = r.recente[r.recente.length - 1] >= r.recente[0];
-    txt(svg, x0 + 12, y, r.par.replace("USDT", ""), { fill: "#E2E8F0", "font-size": 13, "font-weight": 700, "font-family": "Inter" });
-    txt(svg, x0 + 80, y, fmt(r.preco, r.preco > 100 ? 0 : r.preco > 1 ? 2 : 4) + " $", { fill: sobe ? "#34D399" : "#F87171", "font-size": 13, "font-family": "Inter", class: "screen" });
-    txt(svg, x0 + 196, y, `${r.nome}: ${r.comprado ? "comprado" : "fora"}`, { fill: r.cor, "font-size": 13, "font-weight": 600, "font-family": "Inter" });
-  });
+  const g = geo(i), x0 = 640, w = 360, y0 = g.yW + 8, r0 = robos[0];
+  const v = r0.recente, var7 = v[v.length - 1] / v[0] - 1, lucro = robos.reduce((a, r) => a + r.lucro, 0);
+  const comprados = robos.filter((r) => r.comprado).length;
+  el("rect", { x: x0, y: y0, width: w, height: 50, rx: 4, fill: "#0B1222", stroke: "#2A3550", "stroke-width": 3 }, svg);
+  txt(svg, x0 + 12, y0 + 21, `${r0.par.replace("USDT", "")}  ${fmt(r0.preco, r0.preco > 100 ? 0 : r0.preco > 1 ? 2 : 4)} $`, { fill: "#E2E8F0", "font-size": 14, "font-weight": 700, "font-family": "Inter" });
+  txt(svg, x0 + 190, y0 + 21, `7 dias ${pct(var7)}`, { fill: var7 >= 0 ? "#34D399" : "#F87171", "font-size": 14, "font-weight": 600, "font-family": "Inter", class: "screen" });
+  txt(svg, x0 + 12, y0 + 41, `${robos.length} robôs · ${comprados} comprados · andar ${usd(lucro)}`, { fill: tom(lucro) === "down" ? "#F87171" : tom(lucro) === "up" ? "#34D399" : "#93A0BC", "font-size": 13, "font-family": "Inter" });
 }
 
 function sala(svg, i) {
@@ -364,7 +371,7 @@ function vaso(svg, x, y, k = 1) {
     el("circle", { cx: x + dx * k, cy: y + dy * k, r: r * k, fill: c }, svg);
 }
 
-function secretaria(svg, i, u, r, baloes) {
+function secretaria(svg, i, u, r, baloes, larg = 1) {
   const [cx, cy] = pt(i, u - 0.035, 0.32), kc = escala(0.32);  // robô à esquerda, monitor à direita
   // cadeira
   el("rect", { x: cx - 24 * kc, y: cy - 78 * kc, width: 48 * kc, height: 60 * kc, rx: 10, fill: "#2E2A33" }, svg);
@@ -373,7 +380,7 @@ function secretaria(svg, i, u, r, baloes) {
     boneco(g, 0, 0, r, true);
     baloes.push([cx, cy - 100 * kc, r]);
   }
-  const [xm, y] = pt(i, u, 0.5), k = escala(0.5), w = 150 * k, h = 46 * k;
+  const [xm, y] = pt(i, u, 0.5), k = escala(0.5), w = 150 * k * larg, h = 46 * k;
   let x = xm;
   // secretária de madeira
   el("polygon", { points: `${x - w / 2 + 10 * k},${y - h - 14 * k} ${x + w / 2 - 10 * k},${y - h - 14 * k} ${x + w / 2},${y - h} ${x - w / 2},${y - h}`, fill: "#6B3F26" }, svg);
@@ -454,12 +461,13 @@ function desenhar(d) {
   telhado(svg);
   const baloes = [], novos = [];
   ANDARES.forEach((a, i) => {
-    const robos = d.robos.filter((r) => r.est === a.est);
+    const robos = d.robos.filter((r) => r.par === a.par);
     estrutura(svg, i, "andar", "url(#gChao)");
-    placa(svg, 360, geo(i).yW + 6, a.nome, a.sub);
+    placa(svg, 360, geo(i).yW + 6, a.nome, `${robos.length} robôs · ${[...new Set(robos.map((r) => r.est))].map((e) => ({ medias: "tendência", canal: "rutura de canal", momento: "momento" })[e]).join(" + ")}`);
     quadro(svg, i, robos);
     sala(svg, i);
-    robos.forEach((r, j) => secretaria(svg, i, 0.54 + j * (robos.length > 2 ? 0.16 : 0.22), r, baloes));
+    const passo_ = robos.length > 1 ? Math.min(0.2, 0.44 / (robos.length - 1)) : 0, u0 = robos.length > 1 ? 0.95 - passo_ * (robos.length - 1) : 0.72;
+    robos.forEach((r, j) => secretaria(svg, i, u0 + j * passo_, r, baloes, Math.min(1, (passo_ || 0.2) / 0.17)));
     const camada = el("g", {}, svg);
     robos.filter((r) => !r.comprado).forEach((r, j) => {
       const antigo = memoria.get(r.nome);
@@ -527,10 +535,10 @@ function painel(d) {
     <div class="card">
       <div class="row"><div class="who"><span class="dot" style="background:${r.cor}">${esc(r.letra)}</span><div>${esc(r.nome)}<div class="muted" style="font-size:13px;font-weight:400">${esc(r.par.replace("USDT", ""))} · ${fmt(r.preco, r.preco > 100 ? 0 : r.preco > 1 ? 2 : 4)} $</div></div></div>
       <span class="state ${r.comprado ? "on" : ""}">${r.comprado ? (r.fracao < 0.95 ? `comprado ${fmt(r.fracao * 100, 0)}%` : "comprado") : "fora do mercado"}</span></div>
-      <div class="muted" style="font-size:13px" title="${esc(ESTRATEGIA[r.est].txt)}">${esc(ESTRATEGIA[r.est].nome)}</div>
+      <div class="muted" style="font-size:13px" title="${esc(r.txt)}">${esc(r.nome_est || r.nome)}</div>
       ${spark(r.recente, r.recente[r.recente.length - 1] >= r.recente[0] ? "#34D399" : "#F87171")}
       <div class="row"><span class="val">${fmt(r.valor)} €</span><span class="pl ${tom(r.lucro)}">${usd(r.lucro)} · ${pct(r.pct)}</span></div>
-      <div class="muted" style="font-size:13px">${r.ops.length} operações · ${esc(ESTRATEGIA[r.est].txt)}</div>
+      <div class="muted" style="font-size:13px">${r.ops.length} operações · ${esc(r.txt)}</div>
     </div>`).join("");
   grafico(d);
   const ops = d.robos.flatMap((r) => r.ops.map((o) => ({ ...o, r }))).sort((a, b) => b.t - a.t).slice(0, 10);
