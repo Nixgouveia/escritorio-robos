@@ -51,8 +51,8 @@
   #mundo { position: relative; height: clamp(440px, 74vh, 820px); background: #060A16; overflow: hidden; touch-action: none; }
   #mundo canvas { display: block; }
   .rotulos { position: absolute; inset: 0; pointer-events: none; }
-  .rotulo { padding: 3px 10px 4px; border-radius: 10px; background: rgba(8, 13, 26, .86); border: 1.5px solid #64748B; text-align: center; line-height: 1.1; white-space: nowrap; backdrop-filter: blur(2px); }
-  .rotulo b { display: block; font: 800 15px Outfit, sans-serif; color: #E2E8F0; }
+  .rotulo { transition: opacity .25s; padding: 3px 10px 4px; border-radius: 10px; background: rgba(8, 13, 26, .86); border: 1.5px solid #64748B; text-align: center; line-height: 1.1; white-space: nowrap; backdrop-filter: blur(2px); }
+  .rotulo b { display: block; font: 800 13px Outfit, sans-serif; color: #E2E8F0; }
   .rotulo span { font: 700 11px Inter, sans-serif; }
   .rotulo.sobe { border-color: #34D399; } .rotulo.sobe b { color: #34D399; }
   .rotulo.desce { border-color: #F87171; } .rotulo.desce b { color: #F87171; }
@@ -108,7 +108,7 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
 // ---------- configuração ----------
 const API = "https://data-api.binance.vision/api/v3";
 const INICIO_DEMO = "2026-12-20T12:00:00Z";  // igual a demo/equipa.json
-const CUSTO = 0.0015, H4 = 4 * 3600 * 1000, AQUECER = 520, CAPITAL = 1000;
+const CUSTO = 0.0015, H4 = 4 * 3600 * 1000, AQUECER = 1300, CAPITAL = 1000;
 // a equipa: igual a demo/equipa.json (só entram robôs aprovados no laboratório)
 const ESTRATEGIA = {
   medias: (p) => ({ nome: `Tendência · médias ${p.rapida}/${p.lenta}`, txt: `Comprado enquanto a média de ${p.rapida} velas está acima da de ${p.lenta}.` }),
@@ -116,22 +116,62 @@ const ESTRATEGIA = {
   momento: (p) => ({ nome: `Momento · ${p.janela} velas`, txt: `Comprado se subiu nas últimas ${p.janela} velas; investe menos quando o mercado está agitado (alvo ${p.alvo}).` }),
 };
 const ROBOS = [
-  {"par": "BTCUSDT", "nome": "Bit", "cor": "#F7931A", "letra": "₿", "est": "medias", "p": {"rapida": 10, "lenta": 200}},
-  {"par": "BTCUSDT", "nome": "Bitó", "cor": "#FFB45C", "letra": "₿", "est": "medias", "p": {"rapida": 20, "lenta": 200}},
-  {"par": "BTCUSDT", "nome": "Bitinho", "cor": "#C76F0A", "letra": "₿", "est": "medias", "p": {"rapida": 10, "lenta": 300}},
-  {"par": "BNBUSDT", "nome": "Bina", "cor": "#FCD535", "letra": "B", "est": "medias", "p": {"rapida": 10, "lenta": 300}},
-  {"par": "BNBUSDT", "nome": "Binó", "cor": "#FFE680", "letra": "B", "est": "medias", "p": {"rapida": 20, "lenta": 300}},
-  {"par": "BNBUSDT", "nome": "Binita", "cor": "#D4AF0E", "letra": "B", "est": "medias", "p": {"rapida": 10, "lenta": 200}},
-  {"par": "DOGEUSDT", "nome": "Dogo", "cor": "#D9B54A", "letra": "Ð", "est": "momento", "p": {"janela": 180, "alvo": 0.3}},
-  {"par": "DOGEUSDT", "nome": "Doguito", "cor": "#F0D78A", "letra": "Ð", "est": "momento", "p": {"janela": 90, "alvo": 0.3}},
-  {"par": "TRXUSDT", "nome": "Trix", "cor": "#FF6B6B", "letra": "T", "est": "momento", "p": {"janela": 180, "alvo": 0.3}},
-  {"par": "TRXUSDT", "nome": "Trixa", "cor": "#FF9C9C", "letra": "T", "est": "momento", "p": {"janela": 180, "alvo": 0.5}},
-  {"par": "TRXUSDT", "nome": "Trixo", "cor": "#D94848", "letra": "T", "est": "momento", "p": {"janela": 90, "alvo": 0.3}},
-  {"par": "NEARUSDT", "nome": "Nera", "cor": "#2DD4BF", "letra": "N", "est": "canal", "p": {"entrada": 120, "saida": 10}},
-  {"par": "NEARUSDT", "nome": "Neko", "cor": "#60A5FA", "letra": "N", "est": "canal", "p": {"entrada": 120, "saida": 20}},
-  {"par": "NEARUSDT", "nome": "Nico", "cor": "#7EE8D9", "letra": "N", "est": "momento", "p": {"janela": 180, "alvo": 0.3}},
-  {"par": "NEARUSDT", "nome": "Nina", "cor": "#3B82F6", "letra": "N", "est": "momento", "p": {"janela": 90, "alvo": 0.5}},
-  {"par": "NEARUSDT", "nome": "Nuno", "cor": "#14B8A6", "letra": "N", "est": "momento", "p": {"janela": 90, "alvo": 0.3}}
+  {"par": "BTCUSDT", "nome": "Bit", "cor": "hsl(30, 95%, 44%)", "letra": "₿", "est": "medias", "p": {"rapida": 15, "lenta": 200}},
+  {"par": "BTCUSDT", "nome": "Bit II", "cor": "hsl(30, 95%, 51%)", "letra": "₿", "est": "medias", "p": {"rapida": 40, "lenta": 400}},
+  {"par": "BTCUSDT", "nome": "Bit III", "cor": "hsl(30, 95%, 58%)", "letra": "₿", "est": "medias", "p": {"rapida": 10, "lenta": 200}},
+  {"par": "BTCUSDT", "nome": "Bit IV", "cor": "hsl(30, 95%, 65%)", "letra": "₿", "est": "medias", "p": {"rapida": 10, "lenta": 250}},
+  {"par": "BTCUSDT", "nome": "Bit V", "cor": "hsl(30, 95%, 72%)", "letra": "₿", "est": "medias", "p": {"rapida": 50, "lenta": 250}},
+  {"par": "BTCUSDT", "nome": "Bit VI", "cor": "hsl(30, 95%, 44%)", "letra": "₿", "est": "medias", "p": {"rapida": 5, "lenta": 300}},
+  {"par": "BTCUSDT", "nome": "Bit VII", "cor": "hsl(30, 95%, 51%)", "letra": "₿", "est": "medias", "p": {"rapida": 20, "lenta": 200}},
+  {"par": "BTCUSDT", "nome": "Bit VIII", "cor": "hsl(30, 95%, 58%)", "letra": "₿", "est": "medias", "p": {"rapida": 5, "lenta": 250}},
+  {"par": "BTCUSDT", "nome": "Bit IX", "cor": "hsl(30, 95%, 65%)", "letra": "₿", "est": "medias", "p": {"rapida": 10, "lenta": 300}},
+  {"par": "BTCUSDT", "nome": "Bit X", "cor": "hsl(30, 95%, 72%)", "letra": "₿", "est": "medias", "p": {"rapida": 20, "lenta": 300}},
+  {"par": "BTCUSDT", "nome": "Bit XI", "cor": "hsl(30, 95%, 44%)", "letra": "₿", "est": "medias", "p": {"rapida": 40, "lenta": 300}},
+  {"par": "BTCUSDT", "nome": "Bit XII", "cor": "hsl(30, 95%, 51%)", "letra": "₿", "est": "medias", "p": {"rapida": 50, "lenta": 300}},
+  {"par": "BTCUSDT", "nome": "Bit XIII", "cor": "hsl(30, 95%, 58%)", "letra": "₿", "est": "medias", "p": {"rapida": 30, "lenta": 400}},
+  {"par": "BTCUSDT", "nome": "Bit XIV", "cor": "hsl(30, 95%, 65%)", "letra": "₿", "est": "medias", "p": {"rapida": 15, "lenta": 300}},
+  {"par": "ETHUSDT", "nome": "Eti", "cor": "hsl(230, 80%, 44%)", "letra": "Ξ", "est": "medias", "p": {"rapida": 5, "lenta": 200}},
+  {"par": "ETHUSDT", "nome": "Eti II", "cor": "hsl(230, 80%, 51%)", "letra": "Ξ", "est": "canal", "p": {"entrada": 200, "saida": 55}},
+  {"par": "ETHUSDT", "nome": "Eti III", "cor": "hsl(230, 80%, 58%)", "letra": "Ξ", "est": "canal", "p": {"entrada": 160, "saida": 55}},
+  {"par": "ETHUSDT", "nome": "Eti IV", "cor": "hsl(230, 80%, 65%)", "letra": "Ξ", "est": "medias", "p": {"rapida": 5, "lenta": 250}},
+  {"par": "ETHUSDT", "nome": "Eti V", "cor": "hsl(230, 80%, 72%)", "letra": "Ξ", "est": "momento", "p": {"janela": 180, "alvo": 0.4}},
+  {"par": "ETHUSDT", "nome": "Eti VI", "cor": "hsl(230, 80%, 44%)", "letra": "Ξ", "est": "momento", "p": {"janela": 180, "alvo": 0.5}},
+  {"par": "ETHUSDT", "nome": "Eti VII", "cor": "hsl(230, 80%, 51%)", "letra": "Ξ", "est": "canal", "p": {"entrada": 120, "saida": 30}},
+  {"par": "ETHUSDT", "nome": "Eti VIII", "cor": "hsl(230, 80%, 58%)", "letra": "Ξ", "est": "momento", "p": {"janela": 180, "alvo": 0.3}},
+  {"par": "ETHUSDT", "nome": "Eti IX", "cor": "hsl(230, 80%, 65%)", "letra": "Ξ", "est": "medias", "p": {"rapida": 5, "lenta": 300}},
+  {"par": "ETHUSDT", "nome": "Eti X", "cor": "hsl(230, 80%, 72%)", "letra": "Ξ", "est": "momento", "p": {"janela": 180, "alvo": 0.2}},
+  {"par": "ETHUSDT", "nome": "Eti XI", "cor": "hsl(230, 80%, 44%)", "letra": "Ξ", "est": "medias", "p": {"rapida": 10, "lenta": 250}},
+  {"par": "ETHUSDT", "nome": "Eti XII", "cor": "hsl(230, 80%, 51%)", "letra": "Ξ", "est": "canal", "p": {"entrada": 200, "saida": 30}},
+  {"par": "ETHUSDT", "nome": "Eti XIII", "cor": "hsl(230, 80%, 58%)", "letra": "Ξ", "est": "canal", "p": {"entrada": 160, "saida": 30}},
+  {"par": "ETHUSDT", "nome": "Eti XIV", "cor": "hsl(230, 80%, 65%)", "letra": "Ξ", "est": "canal", "p": {"entrada": 90, "saida": 30}},
+  {"par": "BNBUSDT", "nome": "Bina", "cor": "hsl(48, 95%, 44%)", "letra": "B", "est": "medias", "p": {"rapida": 10, "lenta": 300}},
+  {"par": "BNBUSDT", "nome": "Bina II", "cor": "hsl(48, 95%, 51%)", "letra": "B", "est": "medias", "p": {"rapida": 15, "lenta": 250}},
+  {"par": "BNBUSDT", "nome": "Bina III", "cor": "hsl(48, 95%, 58%)", "letra": "B", "est": "medias", "p": {"rapida": 40, "lenta": 250}},
+  {"par": "BNBUSDT", "nome": "Bina IV", "cor": "hsl(48, 95%, 65%)", "letra": "B", "est": "medias", "p": {"rapida": 30, "lenta": 250}},
+  {"par": "BNBUSDT", "nome": "Bina V", "cor": "hsl(48, 95%, 72%)", "letra": "B", "est": "medias", "p": {"rapida": 15, "lenta": 300}},
+  {"par": "BNBUSDT", "nome": "Bina VI", "cor": "hsl(48, 95%, 44%)", "letra": "B", "est": "medias", "p": {"rapida": 10, "lenta": 250}},
+  {"par": "BNBUSDT", "nome": "Bina VII", "cor": "hsl(48, 95%, 51%)", "letra": "B", "est": "medias", "p": {"rapida": 5, "lenta": 300}},
+  {"par": "BNBUSDT", "nome": "Bina VIII", "cor": "hsl(48, 95%, 58%)", "letra": "B", "est": "medias", "p": {"rapida": 20, "lenta": 300}},
+  {"par": "BNBUSDT", "nome": "Bina IX", "cor": "hsl(48, 95%, 65%)", "letra": "B", "est": "medias", "p": {"rapida": 10, "lenta": 200}},
+  {"par": "BNBUSDT", "nome": "Bina X", "cor": "hsl(48, 95%, 72%)", "letra": "B", "est": "medias", "p": {"rapida": 20, "lenta": 150}},
+  {"par": "BNBUSDT", "nome": "Bina XI", "cor": "hsl(48, 95%, 44%)", "letra": "B", "est": "medias", "p": {"rapida": 30, "lenta": 400}},
+  {"par": "BNBUSDT", "nome": "Bina XII", "cor": "hsl(48, 95%, 51%)", "letra": "B", "est": "medias", "p": {"rapida": 5, "lenta": 400}},
+  {"par": "BNBUSDT", "nome": "Bina XIII", "cor": "hsl(48, 95%, 58%)", "letra": "B", "est": "medias", "p": {"rapida": 40, "lenta": 400}},
+  {"par": "BNBUSDT", "nome": "Bina XIV", "cor": "hsl(48, 95%, 65%)", "letra": "B", "est": "medias", "p": {"rapida": 15, "lenta": 100}},
+  {"par": "XRPUSDT", "nome": "Xira", "cor": "hsl(200, 30%, 44%)", "letra": "X", "est": "canal", "p": {"entrada": 160, "saida": 10}},
+  {"par": "XRPUSDT", "nome": "Xira II", "cor": "hsl(200, 30%, 51%)", "letra": "X", "est": "canal", "p": {"entrada": 200, "saida": 10}},
+  {"par": "XRPUSDT", "nome": "Xira III", "cor": "hsl(200, 30%, 58%)", "letra": "X", "est": "canal", "p": {"entrada": 120, "saida": 5}},
+  {"par": "XRPUSDT", "nome": "Xira IV", "cor": "hsl(200, 30%, 65%)", "letra": "X", "est": "canal", "p": {"entrada": 120, "saida": 10}},
+  {"par": "XRPUSDT", "nome": "Xira V", "cor": "hsl(200, 30%, 72%)", "letra": "X", "est": "canal", "p": {"entrada": 200, "saida": 20}},
+  {"par": "XRPUSDT", "nome": "Xira VI", "cor": "hsl(200, 30%, 44%)", "letra": "X", "est": "canal", "p": {"entrada": 160, "saida": 5}},
+  {"par": "XRPUSDT", "nome": "Xira VII", "cor": "hsl(200, 30%, 51%)", "letra": "X", "est": "canal", "p": {"entrada": 200, "saida": 5}},
+  {"par": "XRPUSDT", "nome": "Xira VIII", "cor": "hsl(200, 30%, 58%)", "letra": "X", "est": "canal", "p": {"entrada": 120, "saida": 20}},
+  {"par": "XRPUSDT", "nome": "Xira IX", "cor": "hsl(200, 30%, 65%)", "letra": "X", "est": "canal", "p": {"entrada": 160, "saida": 20}},
+  {"par": "XRPUSDT", "nome": "Xira X", "cor": "hsl(200, 30%, 72%)", "letra": "X", "est": "canal", "p": {"entrada": 90, "saida": 10}},
+  {"par": "XRPUSDT", "nome": "Xira XI", "cor": "hsl(200, 30%, 44%)", "letra": "X", "est": "canal", "p": {"entrada": 90, "saida": 5}},
+  {"par": "XRPUSDT", "nome": "Xira XII", "cor": "hsl(200, 30%, 51%)", "letra": "X", "est": "canal", "p": {"entrada": 90, "saida": 20}},
+  {"par": "XRPUSDT", "nome": "Xira XIII", "cor": "hsl(200, 30%, 58%)", "letra": "X", "est": "canal", "p": {"entrada": 200, "saida": 30}},
+  {"par": "XRPUSDT", "nome": "Xira XIV", "cor": "hsl(200, 30%, 65%)", "letra": "X", "est": "canal", "p": {"entrada": 120, "saida": 30}}
 ].map((r, _, todos) => ({ ...r, ...((e) => ({ nome_est: e.nome, txt: e.txt }))(ESTRATEGIA[r.est](r.p)), capital: CAPITAL / todos.length, inicio: INICIO_DEMO }));
 
 // ---------- utilidades ----------
@@ -235,8 +275,9 @@ async function calcular(desde) {
 const T = THREE;
 const mundo = document.getElementById("mundo");
 const parado = matchMedia("(prefers-reduced-motion: reduce)").matches;
-const POD = [[-1, -6], [9, -6], [18.5, -6], [3.5, 4], [14.5, 4]];       // centro de cada equipa (uma por moeda)
-const CORREDOR = (z) => (z < 0 ? 0 : 9.6);                               // corredor de acesso de cada fila
+const POD = [[1.2, -7.6], [15.6, -7.6], [1.2, 3.4], [15.6, 3.4]];       // centro de cada equipa (uma por moeda), até 14 secretárias em 2 filas
+const CORREDOR = -1.4;                                                   // corredor entre as equipas de trás e as da frente
+const FRENTE = { x0: -5.5, x1: 22, z0: 9.8, z1: 14 };                     // faixa livre à frente, também serve para passear
 const ESC_ROBO = 1.25;                                                   // robôs um pouco maiores do que "reais", para se verem bem
 const LOUNGE = { x0: -21.6, x1: -7, z0: -13.6, z1: 13.6 };
 const OBST = [];                                                         // retângulos [x0, z0, x1, z1] onde não se anda
@@ -365,7 +406,7 @@ function sala() {
     const lamp = new T.Mesh(new T.SphereGeometry(0.16, 16, 8), brilho("#FFE2B0", 2.2)); lamp.position.set(x, 5.5, z); cena.add(lamp);
   }
   // plantas no espaço de trabalho
-  for (const [x, z] of [[4, -11.5], [14, -11.5], [21.5, -11.5], [21.5, 11.5], [-4.5, 0], [9, 0], [21.5, 0]]) planta(x, z, 1.1);
+  for (const [x, z] of [[-4.5, -12.5], [8.4, -12.5], [22, -12.5], [22, -1.4], [-4.5, 7], [8.4, 6.5]]) planta(x, z, 1.1);
   // equipas
   ANDARES_3D.forEach((a, i) => equipa(a, ...POD[i]));
 }
@@ -475,17 +516,18 @@ function desenharLED(tempo) {
 
 // ---------- equipa (uma por moeda): tapete, placa suspensa e secretárias ----------
 function equipa(a, cx, cz) {
-  const n = a.robos.length, passo = 1.8, w = n * passo + 1;
-  const tap = new T.Mesh(new T.PlaneGeometry(w + 0.6, 4.6), mat(a.cor, { roughness: 1, transparent: true, opacity: 0.22 }));
-  tap.rotation.x = -Math.PI / 2; tap.position.set(cx, 0.012, cz + 0.6); tap.receiveShadow = true; cena.add(tap);
+  const n = a.robos.length, passo = 1.8, porFila = Math.min(n, 7), filas = Math.ceil(n / 7), w = porFila * passo + 1;
+  const tap = new T.Mesh(new T.PlaneGeometry(w + 0.6, filas * 2.9 + 2), mat(a.cor, { roughness: 1, transparent: true, opacity: 0.22 }));
+  tap.rotation.x = -Math.PI / 2; tap.position.set(cx, 0.012, cz + 0.5); tap.receiveShadow = true; cena.add(tap);
   const placa = tela(1024, 256);
-  const pm = new T.Mesh(new T.PlaneGeometry(4.8, 1.2), new T.MeshBasicMaterial({ map: placa.t, transparent: true, toneMapped: false, side: T.DoubleSide }));
-  pm.position.set(cx, 4.9, cz - 0.2); cena.add(pm);
-  for (const s of [-1, 1]) bloco(0.02, 1.1, 0.02, mat("#9AA3B5"), cx + s * 2, 6.05, cz - 0.2, cena, false);
+  const pm = new T.Mesh(new T.PlaneGeometry(5.6, 1.4), new T.MeshBasicMaterial({ map: placa.t, transparent: true, toneMapped: false, side: T.DoubleSide }));
+  const zp = cz - (filas - 1) * 1.45 - 0.4; pm.position.set(cx, 5.1, zp); cena.add(pm);
+  for (const s of [-1, 1]) bloco(0.02, 1.0, 0.02, mat("#9AA3B5"), cx + s * 2.4, 6.3, zp, cena, false);
   const monitor = tela(256, 160);
   const e = { a, placa, monitor, monitores: [], cadeiras: [] };
   a.robos.forEach((r, j) => {
-    const x = cx + (j - (n - 1) / 2) * passo, z = cz;
+    const col = j % 7, fila = Math.floor(j / 7), nf = fila < filas - 1 ? 7 : n - fila * 7;
+    const x = cx + (col - (nf - 1) / 2) * passo, z = cz - (filas - 1) * 1.45 + fila * 2.9;
     // secretária
     bloco(1.55, 0.06, 0.85, mat("#5A3B27", { roughness: 0.5 }), x, 0.75, z);
     bloco(0.06, 0.72, 0.8, mat("#2A2A30", { metalness: 0.5 }), x - 0.72, 0.36, z); bloco(0.06, 0.72, 0.8, mat("#2A2A30", { metalness: 0.5 }), x + 0.72, 0.36, z);
@@ -501,7 +543,7 @@ function equipa(a, cx, cz) {
     const assento = redondo(0.6, 0.12, 0.55, 0.05, mat("#26222B")); assento.position.y = 0.48; cad.add(assento);
     const costas = redondo(0.6, 0.7, 0.1, 0.05, mat("#26222B")); costas.position.set(0, 0.9, 0.3); cad.add(costas);
     const pe = new T.Mesh(new T.CylinderGeometry(0.04, 0.04, 0.42, 8), mat("#6B7280", { metalness: 0.7 })); pe.position.y = 0.22; cad.add(pe);
-    e.cadeiras.push({ nome: r.nome, x, z: z + 0.78, aprox: z + 1.9, corredor: CORREDOR(z) });
+    e.cadeiras.push({ nome: r.nome, x, z: z + 0.78, aprox: z + 1.9, entrada: cx + (cx < 8 ? -1 : -1) * (porFila * passo / 2 + 0.85) });
     OBST.push([x - 0.85, z - 0.5, x + 0.85, z + 0.5]);
   });
   equipas.set(a.par, e);
@@ -552,15 +594,16 @@ function criarRobo(r) {
   return { r, g, tronco, cabeca, bracos, pernas, olhoMat, div, sentado: false, caminho: [], depois: null, espera: Math.random() * 3, fase: Math.random() * 10 };
 }
 
-function pontoLivre(s) {
-  for (let t = 0; t < 40; t++) {
-    const x = LOUNGE.x0 + Math.random() * (LOUNGE.x1 - LOUNGE.x0), z = LOUNGE.z0 + Math.random() * (LOUNGE.z1 - LOUNGE.z0);
+function pontoLivre(s, soDescanso = false) {
+  for (let t = 0; t < 90; t++) {
+    const zona = !soDescanso && Math.random() < 0.35 ? FRENTE : LOUNGE;
+    const x = zona.x0 + Math.random() * (zona.x1 - zona.x0), z = zona.z0 + Math.random() * (zona.z1 - zona.z0);
     if (!livreDe(x, z, 0.7)) continue;
-    if ([...atores.values()].some((o) => o !== s && Math.hypot((o.destino?.[0] ?? o.g.position.x) - x, (o.destino?.[1] ?? o.g.position.z) - z) < 1.6)) continue;
+    if ([...atores.values()].some((o) => o !== s && Math.hypot((o.destino?.[0] ?? o.g.position.x) - x, (o.destino?.[1] ?? o.g.position.z) - z) < 1.25)) continue;
     if (s && !caminhoLivre(s.g.position.x, s.g.position.z, x, z)) continue;
     return [x, z];
   }
-  return [-14.5, 2];
+  return [LOUNGE.x0 + Math.random() * 12, LOUNGE.z0 + 2 + Math.random() * 20];
 }
 function caminhoLivre(x0, z0, x1, z1) { for (let i = 1; i < 24; i++) { const f = i / 24; if (!livreDe(x0 + (x1 - x0) * f, z0 + (z1 - z0) * f, 0.35)) return false; } return true; }
 const cadeiraDe = (s) => equipas.get(s.r.par).cadeiras.find((c) => c.nome === s.r.nome);
@@ -568,14 +611,15 @@ const cadeiraDe = (s) => equipas.get(s.r.par).cadeiras.find((c) => c.nome === s.
 function irSecretaria(s) {
   const c = cadeiraDe(s), p = s.g.position;
   const pts = [];
-  if (p.x < -6.5) pts.push([-6, c.corredor]);
-  pts.push([c.x, c.corredor], [c.x, c.aprox], [c.x, c.z]);
+  if (p.z > FRENTE.z0 - 0.5 && p.x > -6.5) pts.push([c.entrada, Math.max(p.z, FRENTE.z0)]);     // vem da faixa da frente
+  else { if (p.x < -6.5) pts.push([-6, CORREDOR]); pts.push([c.entrada, CORREDOR]); }        // vem da zona de descanso
+  pts.push([c.entrada, c.aprox], [c.x, c.aprox], [c.x, c.z]);
   levantar(s); s.caminho = pts; s.depois = "sentar"; s.destino = pts[pts.length - 1];
 }
 function irDescansar(s) {
-  const c = cadeiraDe(s), dest = pontoLivre(null);
+  const c = cadeiraDe(s), dest = pontoLivre(null, true);
   levantar(s);
-  s.caminho = [[c.x, c.aprox], [c.x, c.corredor], [-6, c.corredor], dest]; s.depois = "passear"; s.destino = dest;
+  s.caminho = [[c.x, c.aprox], [c.entrada, c.aprox], [c.entrada, CORREDOR], [-6, CORREDOR], dest]; s.depois = "passear"; s.destino = dest;
 }
 function sentar(s) {
   const c = cadeiraDe(s);
@@ -652,7 +696,26 @@ function ajustar() {
   camera.aspect = w / h; camera.updateProjectionMatrix();
 }
 
-let ultimoLED = 0;
+// com muitos robôs as etiquetas tapavam-se: mostra primeiro as dos robôs mais perto da câmara e esconde as que ficariam por cima de outras
+const _v = new T.Vector3();
+function arrumarRotulos() {
+  const w = mundo.clientWidth, h = mundo.clientHeight, ocupados = [];
+  const lista = [...atores.values()].map((s) => {
+    _v.set(0, 2.2, 0); s.g.localToWorld(_v);
+    const dist = _v.distanceTo(camera.position); _v.project(camera);
+    return { s, x: (_v.x + 1) / 2 * w, y: (1 - _v.y) / 2 * h, dist, frente: _v.z < 1 };
+  }).sort((p, q) => (q.s.r.nome === selecionado) - (p.s.r.nome === selecionado) || p.dist - q.dist);
+  for (const o of lista) {
+    const lw = o.s.div.offsetWidth || 70, lh = o.s.div.offsetHeight || 34;
+    const caixa = [o.x - lw / 2 - 2, o.y - lh / 2 - 2, o.x + lw / 2 + 2, o.y + lh / 2 + 2];
+    const livre = o.frente && !ocupados.some((c) => caixa[0] < c[2] && caixa[2] > c[0] && caixa[1] < c[3] && caixa[3] > c[1]);
+    const ver = livre || o.s.r.nome === selecionado;
+    o.s.div.style.opacity = ver ? "1" : "0";
+    if (ver) ocupados.push(caixa);
+  }
+}
+
+let ultimoLED = 0, ultimoRot = 0;
 function ciclo() {
   const dt = Math.min(relogio.getDelta(), 0.1), t = relogio.elapsedTime;
   for (const s of atores.values()) animarRobo(s, parado ? 0 : dt, t);
@@ -661,6 +724,7 @@ function ciclo() {
     controls.target.lerp(new T.Vector3(p.x, 1, p.z), 0.06);
   }
   if (t - ultimoLED > 1 / 24) { desenharLED(parado ? 0 : t); ultimoLED = t; }
+  if (t - ultimoRot > 0.2) { arrumarRotulos(); ultimoRot = t; }
   controls.update();
   composer.render();
   rotulos.render(cena, camera);
