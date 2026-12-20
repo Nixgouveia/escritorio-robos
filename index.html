@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Escritório dos robôs · DEMO</title>
+<meta name="robots" content="noindex">
+<style>
+  :root {
+    --bg: #0B1110; --panel: #121A18; --line: #22302C; --text: #E8F0EC; --muted: #8FA39B;
+    --up: #3DDC97; --down: #FF6B6B; --sun: #FFC94D;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.45 system-ui, "Segoe UI", sans-serif; }
+  header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; padding: 18px 24px; border-bottom: 1px solid var(--line); }
+  h1 { margin: 0; font-size: 20px; letter-spacing: .2px; }
+  .tag { padding: 3px 10px; border-radius: 99px; font-size: 12px; font-weight: 700; background: var(--sun); color: #18211E; }
+  .tag.sim { background: #8C9EFF; }
+  .total { margin-left: auto; text-align: right; }
+  .total b { font-size: 26px; font-variant-numeric: tabular-nums; }
+  .muted { color: var(--muted); font-size: 13px; }
+  .up { color: var(--up); } .down { color: var(--down); }
+  main { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 0; }
+  @media (max-width: 1000px) { main { grid-template-columns: 1fr; } }
+  #cena { width: 100%; height: auto; display: block; }
+  aside { border-left: 1px solid var(--line); padding: 20px; display: flex; flex-direction: column; gap: 22px; }
+  @media (max-width: 1000px) { aside { border-left: 0; border-top: 1px solid var(--line); } }
+  h2 { margin: 0 0 8px; font-size: 14px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+  .robo { display: flex; justify-content: space-between; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .robo:last-child { border: 0; }
+  .ops { font-size: 13px; font-variant-numeric: tabular-nums; }
+  .ops div { padding: 3px 0; display: flex; gap: 8px; }
+  #grafico { width: 100%; height: 120px; display: block; }
+  footer { padding: 12px 24px; border-top: 1px solid var(--line); }
+  .bolha { transition: transform .4s; }
+  @keyframes bob { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-3px) } }
+  @keyframes cafe { 0%,100% { transform: rotate(-4deg) } 50% { transform: rotate(4deg) } }
+  @keyframes ecra { 0%,100% { opacity: .9 } 50% { opacity: .55 } }
+  .trabalha { animation: bob 1.1s ease-in-out infinite; }
+  .descansa { animation: cafe 3s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+  .ecra-on { animation: ecra 1.6s ease-in-out infinite; }
+  @media (prefers-reduced-motion: reduce) { .trabalha, .descansa, .ecra-on { animation: none; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>🏢 Escritório dos robôs</h1>
+  <span class="tag" id="tag">DEMO · dinheiro fictício</span>
+  <span class="muted" id="estrategia"></span>
+  <div class="total"><b id="total">—</b><div class="muted" id="desde"></div></div>
+</header>
+<main>
+  <svg id="cena" viewBox="0 0 1000 680" role="img" aria-label="Escritório com os robôs de trading"></svg>
+  <aside>
+    <section><h2>Carteira</h2><svg id="grafico" viewBox="0 0 300 120" preserveAspectRatio="none"></svg><div class="muted" id="grafico-legenda"></div></section>
+    <section><h2>Robôs</h2><div id="lista"></div></section>
+    <section><h2>Últimas operações</h2><div class="ops" id="ops"></div></section>
+  </aside>
+</main>
+<footer class="muted" id="rodape">A carregar…</footer>
+
+<script>
+const NS = "http://www.w3.org/2000/svg";
+const iso = (x, y, z = 0) => [500 + (x - y) * 44, 175 + (x + y) * 22 - z];
+const pts = (...p) => p.map(([x, y, z]) => iso(x, y, z).join(",")).join(" ");
+const el = (tag, attrs = {}, parent) => {
+  const e = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  if (parent) parent.appendChild(e);
+  return e;
+};
+const eur = (v) => v.toLocaleString("pt-PT", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const pct = (v) => (v >= 0 ? "+" : "") + (v * 100).toLocaleString("pt-PT", { maximumFractionDigits: 1, minimumFractionDigits: 1 }) + "%";
+const sinal = (v) => (v >= 0 ? "+" : "−") + eur(Math.abs(v));
+
+// caixa isométrica (x, y) com largura w, profundidade d, altura h
+function caixa(g, x, y, w, d, h, topo, lado1, lado2, z0 = 0) {
+  el("polygon", { points: pts([x, y + d, z0], [x + w, y + d, z0], [x + w, y + d, z0 + h], [x, y + d, z0 + h]), fill: lado1 }, g);
+  el("polygon", { points: pts([x + w, y, z0], [x + w, y + d, z0], [x + w, y + d, z0 + h], [x + w, y, z0 + h]), fill: lado2 }, g);
+  el("polygon", { points: pts([x, y, z0 + h], [x + w, y, z0 + h], [x + w, y + d, z0 + h], [x, y + d, z0 + h]), fill: topo }, g);
+}
+
+function cenario(svg) {
+  const g = el("g", {}, svg);
+  // chão em xadrez
+  for (let i = 0; i < 11; i++) for (let j = 0; j < 11; j++)
+    el("polygon", { points: pts([i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]), fill: (i + j) % 2 ? "#17211E" : "#1B2622" }, g);
+  // paredes
+  el("polygon", { points: pts([0, 0, 0], [11, 0, 0], [11, 0, 150], [0, 0, 150]), fill: "#16302A" }, g);
+  el("polygon", { points: pts([0, 0, 0], [0, 11, 0], [0, 11, 150], [0, 0, 150]), fill: "#122823" }, g);
+  // janelas com cidade
+  for (let k = 0; k < 3; k++) {
+    el("polygon", { points: pts([0, 1.2 + k * 3, 40], [0, 3.6 + k * 3, 40], [0, 3.6 + k * 3, 120], [0, 1.2 + k * 3, 120]), fill: "#20403A", stroke: "#2D5A50", "stroke-width": 2 }, g);
+    for (let b = 0; b < 5; b++) {
+      const yb = 1.4 + k * 3 + b * 0.45, hb = 20 + ((b * 37 + k * 13) % 45);
+      el("polygon", { points: pts([0, yb, 40], [0, yb + 0.35, 40], [0, yb + 0.35, 40 + hb], [0, yb, 40 + hb]), fill: "#2B554B" }, g);
+    }
+  }
+  // placa
+  const [lx, ly] = iso(5.5, 0, 125);
+  el("text", { x: lx, y: ly, fill: "#3DDC97", "font-size": 22, "font-weight": 800, "text-anchor": "middle", transform: `skewY(26.57) translate(0 ${-lx * 0.5})`, "letter-spacing": 1 }, g).textContent = "ROBÔS & CIA";
+  // painel de mercado na parede
+  el("polygon", { points: pts([7.2, 0, 50], [10.4, 0, 50], [10.4, 0, 110], [7.2, 0, 110]), fill: "#0E1714", stroke: "#3DDC97", "stroke-width": 1.5 }, g);
+  el("polyline", { id: "parede-grafico", points: "", fill: "none", stroke: "#3DDC97", "stroke-width": 2 }, g);
+  // zona do café: sofá, mesa, máquina
+  caixa(g, 1, 7, 3, 1, 14, "#3A4A6B", "#2C3A55", "#24304A");
+  caixa(g, 1, 7, 3, 0.35, 30, "#46587F", "#34456A", "#2C3A5C");
+  caixa(g, 1.6, 8.6, 1.8, 0.9, 10, "#6B5340", "#57432F", "#4A3828");
+  caixa(g, 0.3, 9.6, 0.8, 0.8, 34, "#C9D2CF", "#9AA6A2", "#7F8B87");
+  const [cx, cy] = iso(0.7, 10, 38);
+  el("text", { x: cx, y: cy, "font-size": 16, "text-anchor": "middle" }, g).textContent = "☕";
+  const [px, py] = iso(1.2, 6.6, 0);
+  el("text", { x: px + 6, y: py - 6, "font-size": 30, "text-anchor": "middle" }, g).textContent = "🪴";
+  const [sx, sy] = iso(2.5, 9.9, 0);
+  el("text", { x: sx, y: sy + 18, fill: "#8FA39B", "font-size": 12, "text-anchor": "middle" }, g).textContent = "zona do café (robôs fora do mercado)";
+}
+
+function robo(g, x, y, cor, nome, trabalha) {
+  const [rx, ry] = iso(x, y, 0);
+  const r = el("g", { class: trabalha ? "trabalha" : "descansa" }, g);
+  el("ellipse", { cx: rx, cy: ry, rx: 16, ry: 7, fill: "#000", opacity: .35 }, r);
+  el("rect", { x: rx - 9, y: ry - 22, width: 7, height: 18, rx: 3, fill: "#5C6B66" }, r);
+  el("rect", { x: rx + 2, y: ry - 22, width: 7, height: 18, rx: 3, fill: "#5C6B66" }, r);
+  el("rect", { x: rx - 14, y: ry - 50, width: 28, height: 30, rx: 8, fill: cor }, r);
+  el("rect", { x: rx - 13, y: ry - 76, width: 26, height: 24, rx: 8, fill: "#DDE5E2" }, r);
+  el("rect", { x: rx - 9, y: ry - 70, width: 18, height: 11, rx: 4, fill: "#18211E" }, r);
+  el("circle", { cx: rx - 4, cy: ry - 64.5, r: 2.2, fill: trabalha ? "#3DDC97" : "#FFC94D" }, r);
+  el("circle", { cx: rx + 4, cy: ry - 64.5, r: 2.2, fill: trabalha ? "#3DDC97" : "#FFC94D" }, r);
+  el("line", { x1: rx, y1: ry - 76, x2: rx, y2: ry - 84, stroke: "#DDE5E2", "stroke-width": 2 }, r);
+  el("circle", { cx: rx, cy: ry - 86, r: 3, fill: cor }, r);
+  el("text", { x: rx, y: ry - 30, "font-size": 10, "font-weight": 800, fill: "#18211E", "text-anchor": "middle" }, r).textContent = nome;
+  return [rx, ry];
+}
+
+function bolha(g, x, y, texto, sub, cor) {
+  const b = el("g", { class: "bolha" }, g);
+  const w = Math.max(texto.length, sub.length) * 7.2 + 18;
+  el("rect", { x: x - w / 2, y: y - 132, width: w, height: 38, rx: 9, fill: "#0E1513", stroke: cor, "stroke-width": 1.5 }, b);
+  el("path", { d: `M${x - 6} ${y - 94} L${x} ${y - 87} L${x + 6} ${y - 94} Z`, fill: cor }, b);
+  el("text", { x, y: y - 115, fill: cor, "font-size": 13, "font-weight": 800, "text-anchor": "middle", "font-family": "system-ui" }, b).textContent = texto;
+  el("text", { x, y: y - 101, fill: "#8FA39B", "font-size": 10.5, "text-anchor": "middle", "font-family": "system-ui" }, b).textContent = sub;
+}
+
+const SECRETARIAS = [[3, 2.6], [5.6, 3.2], [8.2, 3.8]];
+const CAFE = [[2.5, 7.6], [1.3, 10.1], [6.5, 10.0]];
+
+function desenhar(d) {
+  const svg = document.getElementById("cena");
+  svg.innerHTML = "";
+  cenario(svg);
+  const g = el("g", {}, svg);
+  d.robos.forEach((r, i) => {
+    const [dx, dy] = SECRETARIAS[i];
+    caixa(g, dx - 0.9, dy - 0.9, 1.8, 0.9, 22, "#E9EEEC", "#C3CDC9", "#A9B5B0");
+    // monitor
+    const [mx, my] = iso(dx, dy - 0.75, 22);
+    el("rect", { x: mx - 22, y: my - 34, width: 44, height: 30, rx: 3, fill: "#0E1513", stroke: "#33413C" }, g);
+    el("rect", { x: mx - 19, y: my - 31, width: 38, height: 24, rx: 2, fill: r.comprado ? (r.pct >= 0 ? "#1E5A44" : "#5A2424") : "#1A2420", class: r.comprado ? "ecra-on" : "" }, g);
+    el("text", { x: mx, y: my - 20, fill: "#E8F0EC", "font-size": 8.5, "font-weight": 700, "text-anchor": "middle" }, g).textContent = r.par.replace("USDT", "/USDT");
+    el("text", { x: mx, y: my - 10, fill: "#9FE7C6", "font-size": 8, "text-anchor": "middle" }, g).textContent = r.preco.toLocaleString("pt-PT", { maximumFractionDigits: r.preco > 100 ? 0 : 2 });
+    // cadeira
+    caixa(g, dx - 0.25, dy + 0.35, 0.5, 0.5, 12, "#2E3B37", "#24302C", "#1D2724");
+  });
+  d.robos.forEach((r, i) => {
+    const [x, y] = r.comprado ? [SECRETARIAS[i][0], SECRETARIAS[i][1] + 0.55] : CAFE[i];
+    const [bx, by] = robo(g, x, y, r.cor, r.nome, r.comprado);
+    const cor = Math.abs(r.lucro) < 0.005 ? "#8FA39B" : r.lucro > 0 ? "#3DDC97" : "#FF6B6B";
+    bolha(g, bx, by, `${sinal(r.lucro)} $ (${pct(r.pct)})`, r.comprado ? "a trabalhar · comprado" : "pausa · fora do mercado", cor);
+  });
+  // mini gráfico na parede
+  const c = d.curva.map((p) => p[1]);
+  if (c.length > 1) {
+    const min = Math.min(...c), max = Math.max(...c), span = max - min || 1;
+    const p = c.map((v, k) => iso(7.4 + (k / (c.length - 1)) * 2.8, 0, 56 + ((v - min) / span) * 48).join(","));
+    document.getElementById("parede-grafico").setAttribute("points", p.join(" "));
+  }
+}
+
+function painel(d) {
+  document.getElementById("tag").textContent = d.simulacao ? `SIMULAÇÃO desde ${d.inicio.slice(0, 10)}` : "DEMO · dinheiro fictício";
+  document.getElementById("tag").className = d.simulacao ? "tag sim" : "tag";
+  document.getElementById("estrategia").textContent = d.estrategia;
+  const t = document.getElementById("total");
+  t.textContent = `${eur(d.total)} $  ${pct(d.pct)}`;
+  t.className = d.pct > 0.0005 ? "up" : d.pct < -0.0005 ? "down" : "";
+  document.getElementById("desde").textContent = `de ${eur(d.capital)} $ fictícios · desde ${d.inicio} UTC`;
+  // gráfico
+  const g = document.getElementById("grafico");
+  g.innerHTML = "";
+  const c = d.curva.map((p) => p[1]);
+  if (c.length > 1) {
+    const min = Math.min(...c, d.capital), max = Math.max(...c, d.capital), span = max - min || 1;
+    const y = (v) => 110 - ((v - min) / span) * 100;
+    el("line", { x1: 0, x2: 300, y1: y(d.capital), y2: y(d.capital), stroke: "#33413C", "stroke-dasharray": "3 3" }, g);
+    el("polyline", { points: c.map((v, k) => `${(k / (c.length - 1)) * 300},${y(v)}`).join(" "), fill: "none", stroke: d.pct >= 0 ? "#3DDC97" : "#FF6B6B", "stroke-width": 2, "vector-effect": "non-scaling-stroke" }, g);
+    document.getElementById("grafico-legenda").textContent = `${d.curva[0][0]} → ${d.curva[d.curva.length - 1][0]} · tracejado = valor inicial`;
+  } else {
+    document.getElementById("grafico-legenda").textContent = "O gráfico aparece quando o demo tiver alguns dias.";
+  }
+  document.getElementById("lista").innerHTML = d.robos.map((r) => `
+    <div class="robo"><div><b style="color:${r.cor}">${r.nome}</b> · ${r.par.replace("USDT", "")}
+    <div class="muted">${r.comprado ? "comprado" : "fora do mercado"} · ${r.n_operacoes} operações</div></div>
+    <div style="text-align:right"><b>${eur(r.valor)} $</b><div class="${r.lucro > 0 ? "up" : r.lucro < 0 ? "down" : "muted"}">${sinal(r.lucro)} (${pct(r.pct)})</div></div></div>`).join("");
+  const ops = d.robos.flatMap((r) => r.operacoes.map((o) => ({ ...o, nome: r.nome, cor: r.cor }))).sort((a, b) => b.data.localeCompare(a.data)).slice(0, 8);
+  document.getElementById("ops").innerHTML = ops.length
+    ? ops.map((o) => `<div><span class="muted">${o.data}</span><b style="color:${o.cor}">${o.nome}</b><span class="${o.acao === "COMPRA" ? "up" : "down"}">${o.acao}</span><span>a ${o.preco.toLocaleString("pt-PT")}</span></div>`).join("")
+    : '<span class="muted">Ainda sem operações: os robôs esperam por uma tendência de subida.</span>';
+  document.getElementById("rodape").textContent = `Atualizado ${d.agora} · preços ao vivo da Binance · atualiza sozinho a cada minuto · dinheiro fictício · resultados passados não garantem resultados futuros · não é recomendação de investimento.`;
+}
+
+
+// ---- cálculo no browser: mesmas regras do Python (estrategias.py / revisao.py) ----
+const API = "https://data-api.binance.vision/api/v3";
+const INICIO_DEMO = "2026-12-20T11:35:00Z";       // início do demo (igual ao demo/estado.json)
+const CAPITAL = 1000, CUSTO = 0.0015, RAPIDA = 10, LENTA = 200, H4 = 4 * 3600 * 1000;
+const ROBOS = [["BTCUSDT", "Bit", "#F7931A"], ["ETHUSDT", "Eti", "#8C9EFF"], ["SOLUSDT", "Sol", "#3DDC97"]];
+
+async function json(url) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`Binance respondeu ${r.status}`);
+  return r.json();
+}
+
+async function velas(par, desdeMs) {
+  const todas = [];
+  let t = desdeMs;
+  for (;;) {
+    const b = await json(`${API}/klines?symbol=${par}&interval=4h&startTime=${t}&limit=1000`);
+    todas.push(...b);
+    if (b.length < 1000) break;
+    t = b[b.length - 1][0] + 1;
+  }
+  const agora = Date.now();
+  return todas.filter((k) => k[0] + H4 <= agora).map((k) => ({ t: k[0], abre: +k[1], fecha: +k[4] }));
+}
+
+function sma(v, n, i) {
+  if (i + 1 < n) return NaN;
+  let s = 0;
+  for (let k = i - n + 1; k <= i; k++) s += v[k];
+  return s / n;
+}
+
+const dataTxt = (ms) => new Date(ms).toISOString().slice(0, 16).replace("T", " ");
+
+async function calcular(desde) {
+  const inicio = Date.parse(desde ? desde + "T00:00:00Z" : INICIO_DEMO);
+  const parte = CAPITAL / ROBOS.length;
+  const robos = [], diarios = [];
+  for (const [par, nome, cor] of ROBOS) {
+    const [k, tick] = await Promise.all([velas(par, inicio - (LENTA + 20) * H4), json(`${API}/ticker/price?symbol=${par}`)]);
+    const preco = +tick.price;
+    const fecha = k.map((x) => x.fecha);
+    const sinal = k.map((_, i) => (sma(fecha, RAPIDA, i) > sma(fecha, LENTA, i) ? 1 : 0));
+    const i0 = k.findIndex((x) => x.t >= inicio);
+    let valor = 1, ops = [], antes = 0, curva = [];
+    if (i0 >= 0 && k.length - i0 >= 2) {
+      for (let i = i0; i < k.length; i++) {
+        const pos = i === i0 ? 0 : sinal[i - 1];          // decide no fecho, executa na abertura seguinte
+        const ret = i + 1 < k.length ? k[i + 1].abre / k[i].abre - 1 : 0;
+        if (pos !== antes) ops.push({ data: dataTxt(k[i].t), acao: pos > antes ? "COMPRA" : "VENDA", preco: k[i].abre });
+        valor *= 1 + pos * ret - Math.abs(pos - antes) * CUSTO;
+        antes = pos;
+        curva.push([k[i].t, valor]);
+      }
+      if (antes === 1) valor *= preco / k[k.length - 1].abre;   // posição aberta acompanha o preço ao vivo
+    }
+    const v = parte * valor;
+    robos.push({ par, nome, cor, comprado: sinal[sinal.length - 1] === 1, preco, valor: v, lucro: v - parte, pct: valor - 1, operacoes: ops.slice(-6).reverse(), n_operacoes: ops.length });
+    const dia = new Map();
+    for (const [t, c] of curva) dia.set(new Date(t).toISOString().slice(0, 10), parte * c);
+    diarios.push(dia);
+  }
+  const dias = [...new Set(diarios.flatMap((d) => [...d.keys()]))].sort();
+  const ultimo = diarios.map(() => CAPITAL / ROBOS.length);
+  const curvaTotal = dias.map((d) => [d, diarios.reduce((s, m, j) => (m.has(d) && (ultimo[j] = m.get(d)), s + ultimo[j]), 0)]);
+  let total = robos.reduce((s, r) => s + r.valor, 0);
+  if (Math.abs(total - CAPITAL) < 0.02) total = CAPITAL;
+  return {
+    simulacao: !!desde, inicio: dataTxt(inicio), agora: dataTxt(Date.now()) + " UTC", capital: CAPITAL,
+    total, pct: total / CAPITAL - 1, estrategia: `médias ${RAPIDA}/${LENTA} · velas 4h · custo 0,15% por operação`,
+    curva: curvaTotal, robos,
+  };
+}
+
+async function atualizar() {
+  try {
+    const q = new URLSearchParams(location.search).get("desde");
+    const d = await calcular(/^\d{4}-\d{2}-\d{2}$/.test(q || "") ? q : null);
+    desenhar(d);
+    painel(d);
+  } catch (e) {
+    document.getElementById("rodape").textContent = "Sem ligação aos preços (" + e.message + "). Tento outra vez daqui a um minuto.";
+  }
+}
+atualizar();
+setInterval(atualizar, 60000);
+</script>
+</body>
+</html>
