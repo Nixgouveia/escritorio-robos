@@ -85,16 +85,28 @@ def retornos(pos, dados, inicio=None, ao_vivo=True):
     return R.mean(axis=1)
 
 
-def main():
-    desde = sys.argv[sys.argv.index("--desde") + 1] if "--desde" in sys.argv else None
-    cfg = json.loads((AQUI / "mundo_equipa.json").read_text(encoding="utf-8"))
+def carregar_todos(anos=6):
     dados = {}
     for t in MERCADOS:
-        dados[t] = descarregar(t)
+        dados[t] = descarregar(t, anos)
         time.sleep(0.4)
     comum = sorted(set.intersection(*(set(d.index) for d in dados.values())))
-    dados = {t: d.loc[comum] for t, d in dados.items()}
-    idx = pd.DatetimeIndex(comum)
+    return {t: d.loc[comum] for t, d in dados.items()}
+
+
+def main():
+    desde = sys.argv[sys.argv.index("--desde") + 1] if "--desde" in sys.argv else None
+    saida = calcular(desde)
+    nome = "mundo.json" if not desde else f"mundo_desde_{desde}.json"
+    (AQUI.parent / nome).write_text(json.dumps(saida, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    total = sum(x["valor"] for x in saida["robos"])
+    print(f"{nome}: {len(saida['robos'])} robôs, último dia {saida['ultimo_dia']}, total {total:.2f} €")
+
+
+def calcular(desde=None, dados=None):
+    cfg = json.loads((AQUI / "mundo_equipa.json").read_text(encoding="utf-8"))
+    dados = dados or carregar_todos()
+    idx = next(iter(dados.values())).index
     inicio = pd.Timestamp(desde or cfg["inicio"], tz="UTC")
     capital = cfg["capital"] / len(cfg["robos"])
     robos = []
@@ -126,10 +138,7 @@ def main():
     mercados = {t: {"nome": MERCADOS[t], "preco": round(float(d.fecha.iloc[-1]), 2), "var_semana": round(float(d.fecha.iloc[-1] / d.fecha.iloc[-6] - 1), 4)} for t, d in dados.items()}
     saida = {"atualizado": int(time.time() * 1000), "ultimo_dia": idx[-1].strftime("%Y-%m-%d"), "inicio": inicio.strftime("%Y-%m-%d"),
              "simulacao": bool(desde), "capital": cfg["capital"], "robos": robos, "mercados": mercados}
-    nome = "mundo.json" if not desde else f"mundo_desde_{desde}.json"
-    (AQUI.parent / nome).write_text(json.dumps(saida, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    total = sum(x["valor"] for x in robos)
-    print(f"{nome}: {len(robos)} robôs, último dia {saida['ultimo_dia']}, total {total:.2f} €")
+    return saida
 
 
 if __name__ == "__main__":
