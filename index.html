@@ -48,23 +48,24 @@
   th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); font-size: 15px; }
   th { color: var(--muted); font-weight: 500; font-size: 13px; }
   footer { padding: 22px 0 40px; color: var(--muted); font-size: 13px; border-top: 1px solid var(--line); }
-  @keyframes bob { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(-2.5px) } }
-  @keyframes sway { 0%, 100% { transform: rotate(-3deg) } 50% { transform: rotate(3deg) } }
-  @keyframes glow { 0%, 100% { opacity: 1 } 50% { opacity: .7 } }
-  .working { animation: bob 1.2s ease-in-out infinite; }
-  .resting { animation: sway 3.4s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
-  .screen { animation: glow 2.2s ease-in-out infinite; }
-  @keyframes passoA { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(-7px) } }
-  @keyframes passoB { 0%, 100% { transform: translateY(-7px) } 50% { transform: translateY(0) } }
-  @keyframes saltar { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(-3px) } }
-  @keyframes teclar { 0% { transform: translateY(0) } 100% { transform: translateY(-5px) } }
-  .andar .perna1 { animation: passoA .45s linear infinite; }
-  .andar .perna2 { animation: passoB .45s linear infinite; }
-  .andar .resting { animation: saltar .225s linear infinite; }
-  .working .braco1 { animation: teclar .18s ease-in-out infinite alternate; }
-  .working .braco2 { animation: teclar .18s ease-in-out .09s infinite alternate; }
-  @media (prefers-reduced-motion: reduce) { .working, .resting, .screen, .andar *, .braco1, .braco2 { animation: none !important; } }
-  @media (max-width: 640px) { .kpi { text-align: left; } th:nth-child(4), td:nth-child(4) { display: none; } }
+  #mundo { position: relative; height: clamp(440px, 74vh, 820px); background: #060A16; overflow: hidden; touch-action: none; }
+  #mundo canvas { display: block; }
+  .rotulos { position: absolute; inset: 0; pointer-events: none; }
+  .rotulo { padding: 3px 10px 4px; border-radius: 10px; background: rgba(8, 13, 26, .86); border: 1.5px solid #64748B; text-align: center; line-height: 1.1; white-space: nowrap; backdrop-filter: blur(2px); }
+  .rotulo b { display: block; font: 800 15px Outfit, sans-serif; color: #E2E8F0; }
+  .rotulo span { font: 700 11px Inter, sans-serif; }
+  .rotulo.sobe { border-color: #34D399; } .rotulo.sobe b { color: #34D399; }
+  .rotulo.desce { border-color: #F87171; } .rotulo.desce b { color: #F87171; }
+  .rotulo.sel { box-shadow: 0 0 0 3px #FBBF24; }
+  .hud { position: absolute; top: 14px; left: 14px; display: flex; gap: 8px; flex-wrap: wrap; z-index: 2; }
+  .hud button { font: 600 14px Inter; color: var(--ink); background: rgba(17, 26, 45, .85); border: 1px solid var(--line); border-radius: 99px; padding: 7px 14px; cursor: pointer; }
+  .hud button.on { border-color: var(--gold); color: var(--gold); }
+  .dica { position: absolute; right: 14px; bottom: 12px; z-index: 2; color: #CBD5E1; font-size: 13px; background: rgba(8, 13, 26, .7); padding: 6px 12px; border-radius: 10px; max-width: 60%; }
+  #ficha { position: absolute; left: 14px; bottom: 14px; z-index: 3; width: min(340px, calc(100% - 28px)); background: rgba(17, 26, 45, .95); border: 1px solid var(--line); border-radius: 18px; padding: 16px 18px; display: grid; gap: 10px; }
+  #ficha[hidden] { display: none; }
+  #ficha .fechar { position: absolute; top: 8px; right: 10px; background: none; border: 0; color: var(--muted); font-size: 24px; cursor: pointer; }
+  #ficha .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  @media (max-width: 640px) { #mundo { height: 62vh; } .rotulo { padding: 1px 6px 2px; } .rotulo b { font-size: 12px; } .rotulo span { font-size: 9px; } .kpi { text-align: left; } th:nth-child(4), td:nth-child(4) { display: none; } .dica { display: none; } }
 </style>
 </head>
 <body>
@@ -78,17 +79,32 @@
   </div>
 </header>
 
-<div class="scene"><div class="wrap"><svg id="cena" viewBox="0 0 1200 1270" role="img" aria-label="Prédio com um andar por estratégia e os robôs de trading"></svg></div></div>
+<div id="mundo" role="img" aria-label="Sala de mercados em 3D com os robôs de trading">
+  <div class="hud"><button id="btnGeral" type="button">Vista geral</button><button id="btnRodar" class="on" type="button">Rodar câmara</button></div>
+  <div class="dica">Arrasta para rodar · roda o rato ou aperta para aproximar · clica num robô para ver a ficha</div>
+  <div id="ficha" hidden></div>
+</div>
 
 <main class="wrap">
-  <section><h2>Os robôs</h2><p class="muted" style="margin:-8px 0 16px">Cada andar do prédio é uma moeda, com vários robôs a negociá-la — cada um com a sua variante de estratégia. Robô sentado na secretária = comprado; a passear na sala de descanso = fora do mercado. Por cima da cabeça: quanto ganhou ou perdeu, em euros.</p><div class="grid" id="cards"></div></section>
+  <section><h2>Os robôs</h2><p class="muted" style="margin:-8px 0 16px">Uma sala de mercados com uma equipa por moeda; na mesma moeda, cada robô usa a sua variante de estratégia. Sentado na secretária = comprado; a passear na zona de descanso = fora do mercado. Por cima da cabeça: quanto ganhou ou perdeu, em euros.</p><div class="grid" id="cards"></div></section>
   <section><h2>Carteira desde o início</h2><svg id="grafico"></svg><p class="muted" id="legenda"></p></section>
   <section><h2>Últimas operações</h2><div id="ops"></div></section>
 </main>
 <footer class="wrap" id="rodape">A carregar…</footer>
 
-<script>
-{
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }
+</script>
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { CSS2DRenderer, CSS2DObject } from "three/addons/renderers/CSS2DRenderer.js";
+import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+
 // ---------- configuração ----------
 const API = "https://data-api.binance.vision/api/v3";
 const INICIO_DEMO = "2026-12-20T12:00:00Z";  // igual a demo/equipa.json
@@ -120,9 +136,6 @@ const ROBOS = [
 
 // ---------- utilidades ----------
 const NS = "http://www.w3.org/2000/svg";
-const S = 48, CX = 600, CY = 200;
-const iso = (x, y, z = 0) => [CX + (x - y) * S, CY + (x + y) * S / 2 - z];
-const P = (...p) => p.map(([x, y, z]) => iso(x, y, z).map((n) => n.toFixed(1)).join(",")).join(" ");
 const el = (t, a, p) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); p && p.appendChild(e); return e; };
 const txt = (p, x, y, s, a) => { const e = el("text", { x, y, ...a }, p); e.textContent = s; return e; };
 const fmt = (v, d = 2) => v.toLocaleString("pt-PT", { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -131,15 +144,6 @@ const usd = (v) => (v >= 0 ? "+" : "−") + fmt(Math.abs(v)) + " €";
 const tom = (v) => (Math.abs(v) < 0.005 ? "muted" : v > 0 ? "up" : "down");
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const dataTxt = (ms) => new Date(ms).toISOString().slice(0, 16).replace("T", " ");
-let semente = 7;
-const rnd = () => ((semente = (semente * 9301 + 49297) % 233280) / 233280);
-
-function caixa(g, x, y, w, d, h, [topo, l1, l2], z = 0) {
-  el("polygon", { points: P([x, y + d, z], [x + w, y + d, z], [x + w, y + d, z + h], [x, y + d, z + h]), fill: l1 }, g);
-  el("polygon", { points: P([x + w, y, z], [x + w, y + d, z], [x + w, y + d, z + h], [x + w, y, z + h]), fill: l2 }, g);
-  el("polygon", { points: P([x, y, z + h], [x + w, y, z + h], [x + w, y + d, z + h], [x, y + d, z + h]), fill: topo }, g);
-}
-
 // ---------- dados ----------
 async function json(url) { const r = await fetch(url); if (!r.ok) throw new Error(`Binance respondeu ${r.status}`); return r.json(); }
 
@@ -223,275 +227,497 @@ async function calcular(desde) {
   return { simulacao: !!desde, inicio: Math.min(...robos.map((r) => r.inicioMs)), capital, total, curva, robos };
 }
 
-function boneco(g, a, b, r, sentado) {
-  const k = el("g", { class: sentado ? "working" : "resting" }, g);
-  el("ellipse", { cx: a, cy: b, rx: 22, ry: 9, fill: "#000", opacity: .35 }, k);
-  if (!sentado) {
-    el("rect", { x: a - 12, y: b - 28, width: 9, height: 26, rx: 4, fill: "#475569", class: "perna1" }, k);
-    el("rect", { x: a + 3, y: b - 28, width: 9, height: 26, rx: 4, fill: "#475569", class: "perna2" }, k);
-  }
-  const base = sentado ? b - 18 : b - 26;
-  el("rect", { x: a - 20, y: base - 40, width: 40, height: 42, rx: 13, fill: r.cor }, k);
-  el("rect", { x: a - 27, y: base - 34, width: 8, height: 24, rx: 4, fill: r.cor, opacity: .85, class: "braco1" }, k);
-  el("rect", { x: a + 19, y: base - 34, width: 8, height: 24, rx: 4, fill: r.cor, opacity: .85, class: "braco2" }, k);
-  txt(k, a, base - 12, r.letra, { fill: "#0A0F1A", "font-size": 18, "font-weight": 800, "font-family": "Outfit", "text-anchor": "middle" });
-  el("rect", { x: a - 19, y: base - 76, width: 38, height: 34, rx: 12, fill: "#E2E8F0" }, k);
-  el("rect", { x: a - 14, y: base - 69, width: 28, height: 17, rx: 6, fill: "#0F172A" }, k);
-  const olho = sentado ? "#34D399" : "#FBBF24";
-  el("circle", { cx: a - 6, cy: base - 60.5, r: 3.2, fill: olho }, k);
-  el("circle", { cx: a + 6, cy: base - 60.5, r: 3.2, fill: olho }, k);
-  el("line", { x1: a, y1: base - 76, x2: a, y2: base - 88, stroke: "#E2E8F0", "stroke-width": 2.5 }, k);
-  el("circle", { cx: a, cy: base - 91, r: 4.5, fill: r.cor }, k);
-  return [a, base - 100];
-}
 
-function balao(g, a, b, r) {
-  // por cima da cabeça: quanto o robô ganhou ou perdeu em euros (grande) e o nome (pequeno)
-  const t1 = usd(r.lucro), t2 = r.nome, w = Math.max(t1.length * 10.5, 64) + 20;
-  const cor = tom(r.lucro) === "up" ? "#34D399" : tom(r.lucro) === "down" ? "#F87171" : "#E2E8F0";
-  const k = el("g", {}, g);
-  el("rect", { x: a - w / 2, y: b - 44, width: w, height: 40, rx: 10, fill: "#0B1222", stroke: cor, "stroke-width": 2, opacity: .96 }, k);
-  el("path", { d: `M${a - 6} ${b - 5} L${a} ${b + 2} L${a + 6} ${b - 5}Z`, fill: cor }, k);
-  txt(k, a, b - 24, t1, { fill: cor, "font-size": 17, "font-weight": 800, "font-family": "Outfit", "text-anchor": "middle" });
-  txt(k, a, b - 10, t2, { fill: r.cor, "font-size": 11, "font-weight": 700, "font-family": "Inter", "text-anchor": "middle" });
-}
-
-
-// ---------- prédio: um andar por moeda, vários robôs em cada andar ----------
-const VW = 1200, TETO = 130, ALT = 280, LOBBY = 210;
-const NOME_MOEDA = { BTCUSDT: "BITCOIN", BNBUSDT: "BNB", DOGEUSDT: "DOGECOIN", TRXUSDT: "TRON", NEARUSDT: "NEAR", ETHUSDT: "ETHEREUM", SOLUSDT: "SOLANA" };
-const PAREDES = [["#E3A367", "#C9824A"], ["#DDB07A", "#C38E57"], ["#D99A6C", "#BF7B4E"], ["#E0AB72", "#C68A50"], ["#D6A06E", "#BB7F4F"]];
-const ANDARES = [...new Set(ROBOS.map((r) => r.par))].map((par, i) => ({ par, nome: NOME_MOEDA[par] || par.replace("USDT", ""), parede: PAREDES[i % PAREDES.length] }));
-const VH = TETO + ANDARES.length * ALT + LOBBY + 50;
-// geometria de cada andar (vista de frente, com profundidade): u = 0..1 da esquerda para a direita, d = 0 (fundo) a 1 (frente)
-function geo(i, alt = ALT) { const yT = TETO + i * ALT, yB = yT + alt; return { yT, yC: yT + 16, yW: yT + 36, yF: yB - 74, yB }; }
-function pt(i, u, d) { const g = geo(i); const l = 190 - 90 * d, r = 1010 + 90 * d; return [l + u * (r - l), g.yF + d * 74]; }
-const escala = (d) => 0.8 + 0.25 * d;
-
-function grad(defs, id, c1, c2, vertical = true) {
-  const gr = el("linearGradient", { id, x1: 0, y1: 0, x2: vertical ? 0 : 1, y2: vertical ? 1 : 0 }, defs);
-  el("stop", { offset: 0, "stop-color": c1 }, gr); el("stop", { offset: 1, "stop-color": c2 }, gr);
-}
-
-function ceu(svg) {
-  const defs = el("defs", {}, svg);
-  grad(defs, "gCeu", "#0A1330", "#22325E");
-  ANDARES.forEach((a, i) => grad(defs, "gParede" + i, a.parede[0], a.parede[1]));
-  grad(defs, "gChao", "#9A6440", "#7A4A2D");
-  grad(defs, "gLobby", "#F1ECE2", "#D9D1C2");
-  grad(defs, "gLuz", "#FFF4D6", "#FFF4D600");
-  const f = el("filter", { id: "brilho", x: "-50%", y: "-50%", width: "200%", height: "200%" }, defs);
-  el("feGaussianBlur", { stdDeviation: 4, result: "b" }, f);
-  const m = el("feMerge", {}, f); el("feMergeNode", { in: "b" }, m); el("feMergeNode", { in: "SourceGraphic" }, m);
-  el("rect", { x: 0, y: 0, width: VW, height: VH, fill: "url(#gCeu)" }, svg);
-  for (let s = 0; s < 70; s++) el("circle", { cx: rnd() * VW, cy: rnd() * 160, r: rnd() * 1.3 + 0.3, fill: "#fff", opacity: 0.3 + rnd() * 0.6 }, svg);
-  // cidade atrás do prédio
-  for (let x = -10; x < VW; x += 34 + rnd() * 30) {
-    const w = 30 + rnd() * 40, h = 90 + rnd() * 240, y = VH - 50 - h - (x > 60 && x < 1140 ? 700 : 0) * rnd();
-    el("rect", { x, y, width: w, height: VH - y, fill: rnd() > 0.5 ? "#18244A" : "#1D2B55" }, svg);
-    for (let wy = y + 8; wy < VH - 60; wy += 14) for (let wx = x + 5; wx < x + w - 6; wx += 10) if (rnd() > 0.72)
-      el("rect", { x: wx, y: wy, width: 4, height: 5, fill: rnd() > 0.3 ? "#FCD34D" : "#93C5FD", opacity: 0.75 }, svg);
-  }
-}
-
-function telhado(svg) {
-  el("rect", { x: 70, y: TETO - 18, width: 1060, height: 20, fill: "#2B2F3A" }, svg);
-  el("rect", { x: 70, y: TETO - 2, width: 1060, height: 3, fill: "#FFF1C9", filter: "url(#brilho)" }, svg);
-  el("rect", { x: 900, y: TETO - 70, width: 120, height: 52, fill: "#3A3F4D" }, svg);
-  el("rect", { x: 160, y: TETO - 52, width: 70, height: 34, fill: "#3A3F4D" }, svg);
-  el("line", { x1: 960, y1: TETO - 70, x2: 960, y2: TETO - 128, stroke: "#8892A6", "stroke-width": 3 }, svg);
-  el("circle", { cx: 960, cy: TETO - 128, r: 4, fill: "#F87171", class: "screen", filter: "url(#brilho)" }, svg);
-  txt(svg, 600, TETO - 34, "ROBÔS & CIA", { fill: "#FCD34D", "font-size": 46, "font-weight": 800, "font-family": "Outfit", "text-anchor": "middle", "letter-spacing": 6, filter: "url(#brilho)" });
-}
-
-function estrutura(svg, i, cor, chao) {
-  const g = geo(i, cor === "lobby" ? LOBBY : ALT), dB = g.yB - g.yF;
-  // laje com faixa de luz (como no vídeo)
-  el("rect", { x: 70, y: g.yT, width: 1060, height: 16, fill: "#33384A" }, svg);
-  el("rect", { x: 70, y: g.yT + 13, width: 1060, height: 3, fill: "#FFF6DD", filter: "url(#brilho)" }, svg);
-  // teto, paredes e chão
-  el("polygon", { points: `100,${g.yC} 1100,${g.yC} 1010,${g.yW} 190,${g.yW}`, fill: "#F3E6CF" }, svg);
-  el("rect", { x: 190, y: g.yW, width: 820, height: g.yF - g.yW, fill: cor === "lobby" ? "url(#gLobby)" : `url(#gParede${i})` }, svg);
-  el("rect", { x: 190, y: g.yF - 26, width: 820, height: 26, fill: "#000", opacity: 0.12 }, svg);
-  el("polygon", { points: `100,${g.yC} 190,${g.yW} 190,${g.yF} 100,${g.yB}`, fill: cor === "lobby" ? "#CFC6B5" : "#B06E40" }, svg);
-  el("polygon", { points: `1100,${g.yC} 1010,${g.yW} 1010,${g.yF} 1100,${g.yB}`, fill: cor === "lobby" ? "#C7BDAA" : "#A5653A" }, svg);
-  el("polygon", { points: `190,${g.yF} 1010,${g.yF} 1100,${g.yB} 100,${g.yB}`, fill: chao }, svg);
-  for (let k = 1; k < 12; k++) {
-    const u = k / 12;
-    el("line", { x1: 190 + u * 820, y1: g.yF, x2: 100 + u * 1000, y2: g.yB, stroke: "#000", opacity: 0.08 }, svg);
-  }
-  // janela na parede esquerda
-  el("polygon", { points: `118,${g.yC + 30} 172,${g.yW + 18} 172,${g.yF - 18} 118,${g.yB - 40}`, fill: "#1E2E5C", stroke: "#E9DCC3", "stroke-width": 4 }, svg);
-  // luzes do teto
-  for (const x of [330, 600, 870]) {
-    el("ellipse", { cx: x, cy: g.yC + 12, rx: 46, ry: 5, fill: "#FFF9E8", filter: "url(#brilho)" }, svg);
-    el("polygon", { points: `${x - 40},${g.yC + 14} ${x + 40},${g.yC + 14} ${x + 110},${g.yF} ${x - 110},${g.yF}`, fill: "url(#gLuz)", opacity: 0.18 }, svg);
-  }
-  // pilares da fachada
-  el("rect", { x: 70, y: g.yT, width: 30, height: g.yB - g.yT, fill: "#2B2F3A" }, svg);
-  el("rect", { x: 1100, y: g.yT, width: 30, height: g.yB - g.yT, fill: "#2B2F3A" }, svg);
-  return g;
-}
-
-function placa(svg, x, y, titulo, sub) {
-  el("rect", { x: x - 150, y, width: 300, height: 46, rx: 4, fill: "#1E1A17", stroke: "#C8A15A", "stroke-width": 2 }, svg);
-  txt(svg, x, y + 24, titulo, { fill: "#E9C77B", "font-size": 19, "font-weight": 800, "font-family": "Outfit", "text-anchor": "middle", "letter-spacing": 2 });
-  txt(svg, x, y + 39, sub, { fill: "#B9A57E", "font-size": 11, "font-family": "Inter", "text-anchor": "middle" });
-}
-
-function quadro(svg, i, robos) {
-  // painel de cotações na parede, um por andar
-  const g = geo(i), x0 = 640, w = 360, y0 = g.yW + 8, r0 = robos[0];
-  const v = r0.recente, var7 = v[v.length - 1] / v[0] - 1, lucro = robos.reduce((a, r) => a + r.lucro, 0);
-  const comprados = robos.filter((r) => r.comprado).length;
-  el("rect", { x: x0, y: y0, width: w, height: 50, rx: 4, fill: "#0B1222", stroke: "#2A3550", "stroke-width": 3 }, svg);
-  txt(svg, x0 + 12, y0 + 21, `${r0.par.replace("USDT", "")}  ${fmt(r0.preco, r0.preco > 100 ? 0 : r0.preco > 1 ? 2 : 4)} $`, { fill: "#E2E8F0", "font-size": 14, "font-weight": 700, "font-family": "Inter" });
-  txt(svg, x0 + 190, y0 + 21, `7 dias ${pct(var7)}`, { fill: var7 >= 0 ? "#34D399" : "#F87171", "font-size": 14, "font-weight": 600, "font-family": "Inter", class: "screen" });
-  txt(svg, x0 + 12, y0 + 41, `${robos.length} robôs · ${comprados} comprados · andar ${usd(lucro)}`, { fill: tom(lucro) === "down" ? "#F87171" : tom(lucro) === "up" ? "#34D399" : "#93A0BC", "font-size": 13, "font-family": "Inter" });
-}
-
-function sala(svg, i) {
-  // zona de descanso do andar (lado esquerdo): sofá, mesa, máquina de café, planta
-  const cx = (u, d) => pt(i, u, d);
-  const [sx, sy] = cx(0.13, 0.08), k = escala(0.08);
-  el("rect", { x: sx - 95 * k, y: sy - 58 * k, width: 190 * k, height: 34 * k, rx: 10, fill: "#3F5A73" }, svg);
-  el("rect", { x: sx - 100 * k, y: sy - 30 * k, width: 200 * k, height: 30 * k, rx: 8, fill: "#4D6B87" }, svg);
-  const [mx, my] = cx(0.33, 0.05);
-  el("rect", { x: mx - 22, y: my - 74, width: 44, height: 74, rx: 4, fill: "#D6DBE6" }, svg);
-  el("rect", { x: mx - 14, y: my - 62, width: 28, height: 22, rx: 3, fill: "#1F2937" }, svg);
-  txt(svg, mx, my - 80, "café", { fill: "#3B2A1A", "font-size": 12, "font-weight": 600, "font-family": "Inter", "text-anchor": "middle" });
-  const [rx, ry] = cx(0.2, 0.62);
-  el("ellipse", { cx: rx, cy: ry, rx: 150, ry: 24, fill: "#6E3B2A", opacity: 0.55 }, svg);
-  vaso(svg, ...cx(0.41, 0.12), 0.9);
-}
-
-function vaso(svg, x, y, k = 1) {
-  el("rect", { x: x - 12 * k, y: y - 26 * k, width: 24 * k, height: 26 * k, rx: 3, fill: "#C2410C" }, svg);
-  for (const [dx, dy, r, c] of [[0, -46, 18, "#15803D"], [-12, -34, 13, "#16A34A"], [12, -34, 13, "#22C55E"], [0, -62, 11, "#22C55E"]])
-    el("circle", { cx: x + dx * k, cy: y + dy * k, r: r * k, fill: c }, svg);
-}
-
-function secretaria(svg, i, u, r, baloes, larg = 1) {
-  const [cx, cy] = pt(i, u - 0.035, 0.32), kc = escala(0.32);  // robô à esquerda, monitor à direita
-  // cadeira
-  el("rect", { x: cx - 24 * kc, y: cy - 78 * kc, width: 48 * kc, height: 60 * kc, rx: 10, fill: "#2E2A33" }, svg);
-  if (r.comprado) {
-    const g = el("g", { transform: `translate(${cx.toFixed(1)} ${cy.toFixed(1)}) scale(${kc.toFixed(3)})` }, svg);
-    boneco(g, 0, 0, r, true);
-    baloes.push([cx, cy - 100 * kc, r]);
-  }
-  const [xm, y] = pt(i, u, 0.5), k = escala(0.5), w = 150 * k * larg, h = 46 * k;
-  let x = xm;
-  // secretária de madeira
-  el("polygon", { points: `${x - w / 2 + 10 * k},${y - h - 14 * k} ${x + w / 2 - 10 * k},${y - h - 14 * k} ${x + w / 2},${y - h} ${x - w / 2},${y - h}`, fill: "#6B3F26" }, svg);
-  el("rect", { x: x - w / 2, y: y - h, width: w, height: h, fill: "#4E2C1A" }, svg);
-  el("rect", { x: x - w / 2, y: y - h, width: w, height: 4, fill: "#8A5536" }, svg);
-  // monitor com o gráfico da moeda
-  x = xm + w * 0.26;
-  const mw = 64 * k, mh = 44 * k, my = y - h - 12 * k - mh;
-  el("rect", { x: x - 3, y: my + mh, width: 6, height: 10 * k, fill: "#1F2937" }, svg);
-  el("rect", { x: x - mw / 2, y: my, width: mw, height: mh, rx: 3, fill: "#0B1222", stroke: "#111827", "stroke-width": 2 }, svg);
-  const v = r.recente, lo = Math.min(...v), hi = Math.max(...v), sp = hi - lo || 1, sobe = v[v.length - 1] >= v[0];
-  el("polyline", { class: r.comprado ? "screen" : "", points: v.map((p, j) => `${(x - mw / 2 + 4 + (j / (v.length - 1)) * (mw - 8)).toFixed(1)},${(my + mh - 5 - ((p - lo) / sp) * (mh - 12)).toFixed(1)}`).join(" "), fill: "none", stroke: sobe ? "#34D399" : "#F87171", "stroke-width": 1.5 }, svg);
-  // placa com o nome
-  el("rect", { x: xm - 26 * k, y: y - h + 12 * k, width: 52 * k, height: 18 * k, rx: 5, fill: r.cor }, svg);
-  txt(svg, xm, y - h + 25 * k, r.nome, { fill: "#0A0F1A", "font-size": 12 * k, "font-weight": 800, "font-family": "Outfit", "text-anchor": "middle" });
-}
-
-function lobby(svg, d) {
-  const i = ANDARES.length, g = estrutura(svg, i, "lobby", "#D8CFBF");
-  // ecrã grande com a carteira
-  el("rect", { x: 430, y: g.yW + 8, width: 480, height: g.yF - g.yW - 20, rx: 6, fill: "#0B1222", stroke: "#2A3550", "stroke-width": 4 }, svg);
-  txt(svg, 452, g.yW + 34, "CARTEIRA TOTAL", { fill: "#93A0BC", "font-size": 13, "font-weight": 600, "font-family": "Inter", "letter-spacing": 2 });
-  txt(svg, 452, g.yW + 66, `${fmt(d.total)} €`, { fill: tom(d.total - d.capital) === "down" ? "#F87171" : tom(d.total - d.capital) === "up" ? "#34D399" : "#E2E8F0", "font-size": 30, "font-weight": 800, "font-family": "Outfit" });
-  el("polyline", { id: "parede", points: "", fill: "none", stroke: "#34D399", "stroke-width": 2.5 }, svg);
-  placa(svg, 290, g.yW + 6, "RECEÇÃO", "o resultado de todos");
-  vaso(svg, 230, g.yB - 8, 1.2); vaso(svg, 970, g.yB - 8, 1.2);
-  // portas de vidro
-  el("rect", { x: 1030, y: g.yW + 20, width: 54, height: g.yB - g.yW - 34, fill: "#9CC3E6", opacity: 0.5, stroke: "#E5E7EB", "stroke-width": 3 }, svg);
-  // rua
-  el("rect", { x: 0, y: g.yB, width: VW, height: VH - g.yB, fill: "#1A1D26" }, svg);
-  for (let x = 20; x < VW; x += 90) el("rect", { x, y: g.yB + 26, width: 46, height: 4, fill: "#C9CED8", opacity: 0.5 }, svg);
-  return g;
-}
-
-// ---------- robôs a passear na sala de descanso do seu andar ----------
-const DESTINOS = [[0.06, 0.55], [0.15, 0.78], [0.25, 0.48], [0.33, 0.82], [0.31, 0.24], [0.1, 0.3], [0.38, 0.6], [0.22, 0.92], [0.05, 0.9]];
-const memoria = new Map();
-let atores = [], tAntes = 0;
+// =====================================================================================
+// ESCRITÓRIO 3D — um andar aberto (sala de mercados) feito com Three.js
+// Robô sentado na secretária = comprado · robô a passear na zona de descanso = fora do mercado
+// =====================================================================================
+const T = THREE;
+const mundo = document.getElementById("mundo");
 const parado = matchMedia("(prefers-reduced-motion: reduce)").matches;
-function destino(s) {
-  for (let t = 0; t < 15; t++) {
-    const d = DESTINOS[Math.floor(Math.random() * DESTINOS.length)];
-    const ocupado = atores.some((o) => o !== s && o.i === s.i && Math.hypot(((o.tu ?? o.u) - d[0]) * 820, ((o.td ?? o.d) - d[1]) * 120) < 70);
-    if (!ocupado && Math.hypot((d[0] - s.u) * 820, (d[1] - s.d) * 120) > 40) return d;
-  }
-  return null;
-}
-function colocar(s) {
-  const [x, y] = pt(s.i, s.u, s.d), k = escala(s.d);
-  s.g.setAttribute("transform", `translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${k.toFixed(3)})`);
-  s.b.setAttribute("transform", `translate(${x.toFixed(1)} ${(y - 100 * k).toFixed(1)})`);
-  s.g.classList.toggle("andar", s.tu != null);
-}
-function passo(t) {
-  const dt = Math.min((t - tAntes) / 1000, 0.1); tAntes = t;
-  for (const s of atores) {
-    if (s.tu == null) {
-      s.espera -= dt;
-      if (s.espera <= 0) { const d = destino(s); if (d) [s.tu, s.td] = d; else s.espera = 1; }
-    } else {
-      const du = (s.tu - s.u) * 820, dd = (s.td - s.d) * 120, dist = Math.hypot(du, dd), v = 60 * dt;
-      if (dist <= v) { s.u = s.tu; s.d = s.td; s.tu = s.td = null; s.espera = 2 + Math.random() * 6; }
-      else { s.u += (du / dist) * v / 820; s.d += (dd / dist) * v / 120; }
-    }
-    colocar(s);
-  }
-  for (const s of atores) if (s.camada) [...atores].filter((o) => o.camada === s.camada).sort((p, q) => p.d - q.d).forEach((o) => s.camada.appendChild(o.g));
-  requestAnimationFrame(passo);
-}
-if (!parado) requestAnimationFrame(passo);
+const POD = [[-1, -6], [9, -6], [18.5, -6], [3.5, 4], [14.5, 4]];       // centro de cada equipa (uma por moeda)
+const CORREDOR = (z) => (z < 0 ? 0 : 9.6);                               // corredor de acesso de cada fila
+const ESC_ROBO = 1.25;                                                   // robôs um pouco maiores do que "reais", para se verem bem
+const LOUNGE = { x0: -21.6, x1: -7, z0: -13.6, z1: 13.6 };
+const OBST = [];                                                         // retângulos [x0, z0, x1, z1] onde não se anda
+const NOME_MOEDA = { BTCUSDT: "BITCOIN", BNBUSDT: "BNB", DOGEUSDT: "DOGECOIN", TRXUSDT: "TRON", NEARUSDT: "NEAR", ETHUSDT: "ETHEREUM", SOLUSDT: "SOLANA" };
 
-function desenhar(d) {
-  const svg = document.getElementById("cena");
-  svg.setAttribute("viewBox", `0 0 ${VW} ${VH}`);
-  svg.innerHTML = "";
-  semente = 7;
-  ceu(svg);
-  telhado(svg);
-  const baloes = [], novos = [];
-  ANDARES.forEach((a, i) => {
-    const robos = d.robos.filter((r) => r.par === a.par);
-    estrutura(svg, i, "andar", "url(#gChao)");
-    placa(svg, 360, geo(i).yW + 6, a.nome, `${robos.length} robôs · ${[...new Set(robos.map((r) => r.est))].map((e) => ({ medias: "tendência", canal: "rutura de canal", momento: "momento" })[e]).join(" + ")}`);
-    quadro(svg, i, robos);
-    sala(svg, i);
-    const passo_ = robos.length > 1 ? Math.min(0.2, 0.44 / (robos.length - 1)) : 0, u0 = robos.length > 1 ? 0.95 - passo_ * (robos.length - 1) : 0.72;
-    robos.forEach((r, j) => secretaria(svg, i, u0 + j * passo_, r, baloes, Math.min(1, (passo_ || 0.2) / 0.17)));
-    const camada = el("g", {}, svg);
-    robos.filter((r) => !r.comprado).forEach((r, j) => {
-      const antigo = memoria.get(r.nome);
-      const s = antigo && antigo.i === i ? antigo : { i, u: DESTINOS[j * 2][0], d: DESTINOS[j * 2][1], tu: null, espera: 0.5 + Math.random() * 3 };
-      s.camada = camada;
-      s.g = el("g", {}, camada);
-      boneco(s.g, 0, 0, r, false);
-      s.r = r;
-      memoria.set(r.nome, s);
-      novos.push(s);
-    });
-  });
-  lobby(svg, d);
-  const topo = el("g", {}, svg);
-  for (const [x, y, r] of baloes) balao(topo, x, y, r);
-  for (const s of novos) { s.b = el("g", {}, topo); balao(s.b, 0, 0, s.r); }
-  atores = novos;
-  for (const s of atores) colocar(s);
-  // curva da carteira no ecrã da receção
-  const c = d.curva.map((q) => q[1]), g = geo(ANDARES.length, LOBBY);
-  if (c.length > 1) {
-    const lo = Math.min(...c), hi = Math.max(...c), sp = hi - lo || 1, x0 = 640, x1 = 890, y0 = g.yF - 24, y1 = g.yW + 24;
-    document.getElementById("parede").setAttribute("points", c.map((v, j) => `${(x0 + (j / (c.length - 1)) * (x1 - x0)).toFixed(1)},${(y0 - ((v - lo) / sp) * (y0 - y1)).toFixed(1)}`).join(" "));
+let renderer, rotulos, composer, camera, controls, cena, relogio = new T.Clock();
+let led, ledCtx, ledTex, ledDados = null;
+const atores = new Map();      // nome do robô -> estado 3D
+const equipas = new Map();     // par -> { placa, tex, monitores: [] , ... }
+let selecionado = null;
+
+// ---------- utilidades 3D ----------
+const mat = (cor, o = {}) => new T.MeshStandardMaterial({ color: cor, roughness: 0.6, metalness: 0.05, ...o });
+const brilho = (cor, k = 1) => new T.MeshBasicMaterial({ color: new T.Color(cor).multiplyScalar(k), toneMapped: false });
+function bloco(w, h, d, m, x, y, z, pai = cena, sombra = true) {
+  const o = new T.Mesh(new T.BoxGeometry(w, h, d), m);
+  o.position.set(x, y, z); o.castShadow = sombra; o.receiveShadow = true; pai.add(o); return o;
+}
+function redondo(w, h, d, r, m) { const o = new T.Mesh(new RoundedBoxGeometry(w, h, d, 4, r), m); o.castShadow = true; o.receiveShadow = true; return o; }
+function tela(w, h, desenho) {
+  const c = document.createElement("canvas"); c.width = w; c.height = h;
+  const ctx = c.getContext("2d"); desenho && desenho(ctx, w, h);
+  const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8;
+  return { c, ctx, t };
+}
+const livreDe = (x, z, m = 0.55) => !OBST.some(([a, b, c, d]) => x > a - m && x < c + m && z > b - m && z < d + m);
+
+// ---------- montar a sala ----------
+function montar() {
+  renderer = new T.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
+  renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+  mundo.appendChild(renderer.domElement);
+  rotulos = new CSS2DRenderer(); rotulos.domElement.className = "rotulos"; mundo.appendChild(rotulos.domElement);
+
+  cena = new T.Scene();
+  cena.background = new T.Color("#060A16");
+  cena.fog = new T.Fog("#060A16", 130, 280);
+  camera = new T.PerspectiveCamera(40, 1, 0.1, 600);
+  controls = new OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true; controls.dampingFactor = 0.07;
+  controls.maxPolarAngle = 1.36; controls.minDistance = 6; controls.maxDistance = 110; controls.enablePan = false;
+  controls.autoRotate = !parado; controls.autoRotateSpeed = 0.35;
+  controls.addEventListener("start", () => { controls.autoRotate = false; document.getElementById("btnRodar").classList.remove("on"); });
+  vistaGeral(true);
+
+  composer = new EffectComposer(renderer);
+  composer.addPass(new RenderPass(cena, camera));
+  composer.addPass(new UnrealBloomPass(new T.Vector2(512, 512), 0.55, 0.6, 0.82));
+  composer.addPass(new OutputPass());
+
+  // luzes
+  cena.add(new T.HemisphereLight("#BFD4FF", "#3A281C", 0.75));
+  const sol = new T.DirectionalLight("#FFE2BC", 1.9);
+  sol.position.set(14, 32, 22); sol.castShadow = true;
+  sol.shadow.mapSize.set(2048, 2048);
+  Object.assign(sol.shadow.camera, { left: -30, right: 30, top: 22, bottom: -22, near: 1, far: 90 });
+  sol.shadow.bias = -0.0004; sol.shadow.normalBias = 0.03;
+  cena.add(sol);
+  for (const [x, z] of [...POD, [-14, -6], [-14, 6]]) { const l = new T.PointLight("#FFC98A", 14, 13, 1.6); l.position.set(x, 5.4, z); cena.add(l); }
+  const azul = new T.PointLight("#5EA8FF", 30, 22, 1.5); azul.position.set(9, 4, -11); cena.add(azul);
+
+  cidade();
+  sala();
+  zonaDescanso();
+  ecraGigante();
+}
+
+function cidade() {
+  bloco(420, 0.1, 420, mat("#0A0E18", { roughness: 1 }), 0, -0.6, 0, cena, false);
+  const variantes = [0, 1, 2, 3].map(() => tela(64, 128, (ctx, w, h) => {
+    ctx.fillStyle = "#0E1630"; ctx.fillRect(0, 0, w, h);
+    for (let y = 4; y < h - 4; y += 8) for (let x = 4; x < w - 4; x += 8)
+      if (Math.random() > 0.62) { ctx.fillStyle = Math.random() > 0.25 ? "#FFD27A" : "#9CC9FF"; ctx.fillRect(x, y, 4, 5); }
+  }).t);
+  const mats = variantes.map((t) => { t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(2, 3); return new T.MeshStandardMaterial({ color: "#121A33", emissive: "#FFFFFF", emissiveMap: t, emissiveIntensity: 1.1, roughness: 0.9 }); });
+  for (let i = 0; i < 90; i++) {
+    const a = Math.random() * Math.PI * 2, r = 50 + Math.random() * 75;
+    const x = Math.cos(a) * r, z = Math.sin(a) * r * 0.9;
+    const w = 5 + Math.random() * 9, h = 10 + Math.random() * 45, d = 5 + Math.random() * 9;
+    const b = new T.Mesh(new T.BoxGeometry(w, h, d), mats[i % 4]); b.position.set(x, h / 2 - 0.5, z); cena.add(b);
   }
+  const pts = []; for (let i = 0; i < 500; i++) { const a = Math.random() * Math.PI * 2, e = Math.random() * 1.2 + 0.15, r = 180; pts.push(Math.cos(a) * Math.cos(e) * r, Math.sin(e) * r, Math.sin(a) * Math.cos(e) * r); }
+  const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(pts, 3));
+  cena.add(new T.Points(g, new T.PointsMaterial({ color: "#FFFFFF", size: 0.6, sizeAttenuation: true, fog: false })));
+}
+
+function sala() {
+  // laje e soalho de madeira
+  bloco(47, 0.6, 31, mat("#1C1F27"), 0, -0.31, 0);
+  const madeira = tela(1024, 1024, (ctx, w, h) => {
+    const cores = ["#7A5134", "#835838", "#6E482F", "#8B5E3C", "#744C31"];
+    for (let y = 0; y < h; y += 64) for (let x = -Math.random() * 300; x < w; x += 300) {
+      ctx.fillStyle = cores[Math.floor(Math.random() * cores.length)]; ctx.fillRect(x, y, 298, 62);
+      ctx.fillStyle = "rgba(0,0,0,.05)"; for (let k = 0; k < 6; k++) ctx.fillRect(x, y + Math.random() * 60, 298, 1);
+    }
+  }).t;
+  madeira.wrapS = madeira.wrapT = T.RepeatWrapping; madeira.repeat.set(5, 3.4);
+  const chao = new T.Mesh(new T.PlaneGeometry(46, 30), new T.MeshStandardMaterial({ map: madeira, roughness: 0.42, metalness: 0.05 }));
+  chao.rotation.x = -Math.PI / 2; chao.receiveShadow = true; cena.add(chao);
+  // parede do fundo com ripas de madeira e parede da direita
+  bloco(46, 7, 0.4, mat("#2A211C"), 0, 3.5, -15.2);
+  for (let x = -22.5; x < 23; x += 0.5) bloco(0.22, 7, 0.1, mat("#4A3426"), x, 3.5, -14.95, cena, false);
+  bloco(0.4, 7, 30.4, mat("#2E241E"), 23.2, 3.5, 0);
+  const logo = tela(1024, 256, (ctx, w, h) => {
+    ctx.fillStyle = "#E9C77B"; ctx.font = "800 120px Outfit"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("ROBÔS & CIA", w / 2, h / 2 - 10);
+    ctx.fillStyle = "#B9A57E"; ctx.font = "600 34px Inter"; ctx.fillText("SALA DE MERCADOS · DEMO", w / 2, h / 2 + 78);
+  }).t;
+  const placaLogo = new T.Mesh(new T.PlaneGeometry(12, 3), new T.MeshBasicMaterial({ map: logo, transparent: true, toneMapped: false }));
+  placaLogo.position.set(22.95, 4.4, 2); placaLogo.rotation.y = -Math.PI / 2; cena.add(placaLogo);
+  // parede de vidro à esquerda (vista para a cidade)
+  const vidro = new T.Mesh(new T.PlaneGeometry(30, 7), new T.MeshStandardMaterial({ color: "#9CC3E6", transparent: true, opacity: 0.1, roughness: 0.05, metalness: 0.6, side: T.DoubleSide }));
+  vidro.position.set(-23, 3.5, 0); vidro.rotation.y = Math.PI / 2; cena.add(vidro);
+  for (let z = -15; z <= 15; z += 3.75) bloco(0.15, 7, 0.15, mat("#2B2F3A", { metalness: 0.6 }), -23, 3.5, z);
+  bloco(0.2, 0.2, 30, mat("#2B2F3A", { metalness: 0.6 }), -23, 7, 0);
+  // parapeito de vidro na frente
+  const para = new T.Mesh(new T.BoxGeometry(46, 1, 0.06), new T.MeshStandardMaterial({ color: "#B7D6F2", transparent: true, opacity: 0.12 }));
+  para.position.set(0, 0.5, 15.1); cena.add(para);
+  bloco(46, 0.06, 0.12, mat("#9AA3B5", { metalness: 0.8, roughness: 0.3 }), 0, 1.02, 15.1, cena, false);
+  // calhas de luz no teto
+  // candeeiros suspensos por cima de cada equipa e da zona de descanso
+  for (const [x, z] of [...POD.map(([x, z]) => [x, z + 1.2]), [-14.5, -3], [-12, 7.5]]) {
+    bloco(0.02, 1.6, 0.02, mat("#9AA3B5"), x, 6.6, z, cena, false);
+    const cp = new T.Mesh(new T.CylinderGeometry(0.12, 0.55, 0.35, 24, 1, true), mat("#1F2937", { side: T.DoubleSide, metalness: 0.6 })); cp.position.set(x, 5.65, z); cena.add(cp);
+    const lamp = new T.Mesh(new T.SphereGeometry(0.16, 16, 8), brilho("#FFE2B0", 2.2)); lamp.position.set(x, 5.5, z); cena.add(lamp);
+  }
+  // plantas no espaço de trabalho
+  for (const [x, z] of [[4, -11.5], [14, -11.5], [21.5, -11.5], [21.5, 11.5], [-4.5, 0], [9, 0], [21.5, 0]]) planta(x, z, 1.1);
+  // equipas
+  ANDARES_3D.forEach((a, i) => equipa(a, ...POD[i]));
+}
+
+function planta(x, z, k = 1) {
+  const g = new T.Group(); g.position.set(x, 0, z); g.scale.setScalar(k); cena.add(g);
+  const vaso = new T.Mesh(new T.CylinderGeometry(0.32, 0.25, 0.6, 20), mat("#C2410C")); vaso.position.y = 0.3; vaso.castShadow = true; g.add(vaso);
+  const verdes = ["#15803D", "#16A34A", "#22C55E"];
+  for (let i = 0; i < 6; i++) {
+    const f = new T.Mesh(new T.IcosahedronGeometry(0.32 + Math.random() * 0.15, 0), mat(verdes[i % 3], { flatShading: true }));
+    f.position.set((Math.random() - 0.5) * 0.5, 0.85 + Math.random() * 0.7, (Math.random() - 0.5) * 0.5); f.castShadow = true; g.add(f);
+  }
+  OBST.push([x - 0.4 * k, z - 0.4 * k, x + 0.4 * k, z + 0.4 * k]);
+}
+
+function zonaDescanso() {
+  // tapete
+  const tap = new T.Mesh(new T.CircleGeometry(6.2, 48), mat("#3B2F4A", { roughness: 1 })); tap.rotation.x = -Math.PI / 2; tap.position.set(-14.5, 0.01, -3); tap.receiveShadow = true; cena.add(tap);
+  // sofás
+  const sofa = (x, z, rot) => {
+    const g = new T.Group(); g.position.set(x, 0, z); g.rotation.y = rot; cena.add(g);
+    const tecido = mat("#4D6B87", { roughness: 0.9 });
+    const base = redondo(3.2, 0.5, 1.1, 0.12, tecido); base.position.set(0, 0.3, 0); g.add(base);
+    const costas = redondo(3.2, 0.8, 0.3, 0.12, tecido); costas.position.set(0, 0.8, -0.42); g.add(costas);
+    for (const s of [-1, 1]) { const b = redondo(0.3, 0.7, 1.1, 0.1, tecido); b.position.set(s * 1.6, 0.55, 0); g.add(b); }
+  };
+  sofa(-14.5, -8.2, 0); OBST.push([-16.3, -8.9, -12.7, -7.5]);
+  sofa(-19.6, -3, Math.PI / 2); OBST.push([-20.3, -4.8, -18.9, -1.2]);
+  // mesa de centro
+  const mesa = redondo(2, 0.12, 1.1, 0.05, mat("#8B5E3C")); mesa.position.set(-14.5, 0.45, -4.6); cena.add(mesa);
+  bloco(0.12, 0.4, 0.12, mat("#3F2A1C"), -15.3, 0.2, -4.6); bloco(0.12, 0.4, 0.12, mat("#3F2A1C"), -13.7, 0.2, -4.6);
+  OBST.push([-15.6, -5.2, -13.4, -4]);
+  // bar de café junto à parede de vidro
+  bloco(1, 1.05, 6, mat("#2B211B"), -21.9, 0.52, 7.5); bloco(1.15, 0.08, 6.2, mat("#D9D2C5", { roughness: 0.3 }), -21.85, 1.08, 7.5);
+  OBST.push([-22.5, 4.4, -21.3, 10.6]);
+  const maquina = redondo(0.6, 0.7, 0.5, 0.06, mat("#C8CDD6", { metalness: 0.7, roughness: 0.3 })); maquina.position.set(-21.9, 1.47, 6); cena.add(maquina);
+  bloco(0.05, 0.25, 0.3, brilho("#5EEAD4", 1.4), -21.6, 1.55, 6, cena, false);
+  const placaCafe = tela(512, 160, (ctx, w, h) => { ctx.fillStyle = "#FBBF24"; ctx.font = "800 96px Outfit"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("CAFÉ", w / 2, h / 2); }).t;
+  const pc = new T.Mesh(new T.PlaneGeometry(3, 0.95), new T.MeshBasicMaterial({ map: placaCafe, transparent: true, toneMapped: false }));
+  pc.position.set(-22.85, 3.2, 7.5); pc.rotation.y = Math.PI / 2; cena.add(pc);
+  // mesa de pingue-pongue
+  const pp = new T.Group(); pp.position.set(-12, 0, 7.5); cena.add(pp);
+  const tampo = new T.Mesh(new T.BoxGeometry(2.74, 0.06, 1.52), mat("#1F6F54", { roughness: 0.4 })); tampo.position.y = 0.76; tampo.castShadow = true; tampo.receiveShadow = true; pp.add(tampo);
+  bloco(2.74, 0.005, 0.03, mat("#FFFFFF"), 0, 0.795, 0, pp, false); bloco(0.03, 0.005, 1.52, mat("#FFFFFF"), 0, 0.795, 0, pp, false);
+  bloco(0.02, 0.16, 1.6, mat("#E5E7EB", { transparent: true, opacity: 0.7 }), 0, 0.86, 0, pp, false);
+  for (const [a, b] of [[-1.2, -0.6], [1.2, -0.6], [-1.2, 0.6], [1.2, 0.6]]) bloco(0.06, 0.74, 0.06, mat("#111827"), a, 0.37, b, pp);
+  OBST.push([-13.6, 6.5, -10.4, 8.5]);
+  // pufes
+  for (const [x, z, c] of [[-17.5, 11.5, "#F472B6"], [-15.8, 12.3, "#60A5FA"], [-9, -11.5, "#FBBF24"]]) {
+    const p = new T.Mesh(new T.SphereGeometry(0.55, 24, 16), mat(c, { roughness: 1 })); p.scale.set(1, 0.65, 1); p.position.set(x, 0.35, z); p.castShadow = true; cena.add(p);
+    OBST.push([x - 0.6, z - 0.6, x + 0.6, z + 0.6]);
+  }
+  planta(-21.6, -13.4, 1.3); planta(-8, 13, 1.2); planta(-21.6, 13.2, 1.3);
+}
+
+function ecraGigante() {
+  const { c, ctx, t } = tela(2048, 512);
+  ledCtx = ctx; ledTex = t;
+  led = new T.Mesh(new T.PlaneGeometry(22, 5.5), new T.MeshBasicMaterial({ map: t, toneMapped: false }));
+  led.position.set(9, 3.9, -14.85); cena.add(led);
+  bloco(22.5, 6, 0.2, mat("#0B0F18", { metalness: 0.6, roughness: 0.4 }), 9, 3.9, -14.98, cena, false);
+}
+
+function desenharLED(tempo) {
+  const ctx = ledCtx, W = 2048, H = 512;
+  ctx.fillStyle = "#050A14"; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = "rgba(94,168,255,.08)"; ctx.lineWidth = 1;
+  for (let x = 0; x < W; x += 32) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+  if (!ledDados) { ctx.fillStyle = "#93A0BC"; ctx.font = "600 48px Inter"; ctx.fillText("A ligar à Binance…", 60, 120); ledTex.needsUpdate = true; return; }
+  const d = ledDados, ganho = d.total - d.capital, cor = Math.abs(ganho) < 0.005 ? "#E2E8F0" : ganho > 0 ? "#34D399" : "#F87171";
+  ctx.textBaseline = "alphabetic";
+  ctx.fillStyle = "#93A0BC"; ctx.font = "600 34px Inter"; ctx.fillText(d.simulacao ? "CARTEIRA · SIMULAÇÃO" : "CARTEIRA · DEMO", 60, 80);
+  ctx.fillStyle = cor; ctx.font = "800 120px Outfit"; ctx.fillText(`${fmt(d.total)} €`, 56, 200);
+  ctx.font = "700 52px Outfit"; ctx.fillText(`${usd(ganho)}  ${pct(d.total / d.capital - 1)}`, 60, 270);
+  ctx.fillStyle = "#93A0BC"; ctx.font = "500 30px Inter"; ctx.fillText(`${d.robos.length} robôs · ${d.robos.filter((r) => r.comprado).length} a trabalhar`, 60, 330);
+  // curva
+  const cv = d.curva.map((q) => q[1]), x0 = 700, x1 = 1330, y0 = 360, y1 = 70;
+  ctx.strokeStyle = "rgba(147,160,188,.35)"; ctx.setLineDash([10, 10]); ctx.beginPath();
+  if (cv.length > 1) {
+    const lo = Math.min(...cv, d.capital), hi = Math.max(...cv, d.capital), sp = hi - lo || 1, Y = (v) => y0 - ((v - lo) / sp) * (y0 - y1);
+    ctx.moveTo(x0, Y(d.capital)); ctx.lineTo(x1, Y(d.capital)); ctx.stroke(); ctx.setLineDash([]);
+    ctx.strokeStyle = cor; ctx.lineWidth = 6; ctx.shadowColor = cor; ctx.shadowBlur = 18; ctx.beginPath();
+    cv.forEach((v, i) => { const x = x0 + (i / (cv.length - 1)) * (x1 - x0); i ? ctx.lineTo(x, Y(v)) : ctx.moveTo(x, Y(v)); });
+    ctx.stroke(); ctx.shadowBlur = 0; ctx.lineWidth = 1;
+  } else { ctx.setLineDash([]); ctx.fillStyle = "#93A0BC"; ctx.font = "500 30px Inter"; ctx.fillText("o gráfico aparece com o passar dos dias", x0, 220); }
+  // moedas
+  let y = 100;
+  ctx.font = "600 26px Inter"; ctx.fillStyle = "#93A0BC"; ctx.fillText("MOEDA        PREÇO          7 DIAS     EQUIPA", 1400, 66);
+  for (const a of ANDARES_3D) {
+    const rs = d.robos.filter((r) => r.par === a.par); if (!rs.length) continue;
+    const r0 = rs[0], v = r0.recente, var7 = v[v.length - 1] / v[0] - 1, lucro = rs.reduce((s, r) => s + r.lucro, 0);
+    ctx.font = "800 34px Outfit"; ctx.fillStyle = r0.cor; ctx.fillText(r0.par.replace("USDT", ""), 1400, y);
+    ctx.fillStyle = "#E2E8F0"; ctx.font = "600 32px Inter"; ctx.fillText(`${fmt(r0.preco, r0.preco > 100 ? 0 : r0.preco > 1 ? 2 : 4)} $`, 1530, y);
+    ctx.fillStyle = var7 >= 0 ? "#34D399" : "#F87171"; ctx.fillText(pct(var7), 1740, y);
+    ctx.fillStyle = Math.abs(lucro) < 0.005 ? "#E2E8F0" : lucro > 0 ? "#34D399" : "#F87171"; ctx.fillText(usd(lucro), 1880, y);
+    y += 56;
+  }
+  // fita de notícias a correr
+  ctx.fillStyle = "#0B1430"; ctx.fillRect(0, 410, W, 102);
+  ctx.font = "700 40px Outfit";
+  const itens = d.robos.map((r) => [`${r.nome} ${usd(r.lucro)}`, Math.abs(r.lucro) < 0.005 ? "#CBD5E1" : r.lucro > 0 ? "#34D399" : "#F87171"]);
+  const larguras = itens.map(([s]) => ctx.measureText(s).width + 90), total = larguras.reduce((a, b) => a + b, 0);
+  let x = -((tempo * 140) % total);
+  for (let volta = 0; volta < 3 && x < W; volta++) itens.forEach(([s, c], i) => { ctx.fillStyle = c; ctx.fillText(s, x, 474); ctx.fillStyle = "#334155"; ctx.fillText("•", x + larguras[i] - 60, 474); x += larguras[i]; });
+  ledTex.needsUpdate = true;
+}
+
+// ---------- equipa (uma por moeda): tapete, placa suspensa e secretárias ----------
+function equipa(a, cx, cz) {
+  const n = a.robos.length, passo = 1.8, w = n * passo + 1;
+  const tap = new T.Mesh(new T.PlaneGeometry(w + 0.6, 4.6), mat(a.cor, { roughness: 1, transparent: true, opacity: 0.22 }));
+  tap.rotation.x = -Math.PI / 2; tap.position.set(cx, 0.012, cz + 0.6); tap.receiveShadow = true; cena.add(tap);
+  const placa = tela(1024, 256);
+  const pm = new T.Mesh(new T.PlaneGeometry(4.8, 1.2), new T.MeshBasicMaterial({ map: placa.t, transparent: true, toneMapped: false, side: T.DoubleSide }));
+  pm.position.set(cx, 4.9, cz - 0.2); cena.add(pm);
+  for (const s of [-1, 1]) bloco(0.02, 1.1, 0.02, mat("#9AA3B5"), cx + s * 2, 6.05, cz - 0.2, cena, false);
+  const monitor = tela(256, 160);
+  const e = { a, placa, monitor, monitores: [], cadeiras: [] };
+  a.robos.forEach((r, j) => {
+    const x = cx + (j - (n - 1) / 2) * passo, z = cz;
+    // secretária
+    bloco(1.55, 0.06, 0.85, mat("#5A3B27", { roughness: 0.5 }), x, 0.75, z);
+    bloco(0.06, 0.72, 0.8, mat("#2A2A30", { metalness: 0.5 }), x - 0.72, 0.36, z); bloco(0.06, 0.72, 0.8, mat("#2A2A30", { metalness: 0.5 }), x + 0.72, 0.36, z);
+    bloco(1.4, 0.35, 0.04, mat("#3D2919"), x, 0.55, z - 0.4);
+    // monitor virado para o robô
+    bloco(0.08, 0.3, 0.08, mat("#1F2937", { metalness: 0.6 }), x, 0.93, z - 0.18);
+    bloco(0.95, 0.58, 0.05, mat("#111827", { metalness: 0.4 }), x, 1.32, z - 0.2);
+    const ecra = new T.Mesh(new T.PlaneGeometry(0.88, 0.52), new T.MeshBasicMaterial({ map: monitor.t, toneMapped: false }));
+    ecra.position.set(x, 1.32, z - 0.17); cena.add(ecra); e.monitores.push([ecra, r.nome]);
+    bloco(0.6, 0.03, 0.2, mat("#1F2937"), x, 0.79, z + 0.1);
+    // cadeira
+    const cad = new T.Group(); cad.position.set(x, 0, z + 0.85); cena.add(cad);
+    const assento = redondo(0.6, 0.12, 0.55, 0.05, mat("#26222B")); assento.position.y = 0.48; cad.add(assento);
+    const costas = redondo(0.6, 0.7, 0.1, 0.05, mat("#26222B")); costas.position.set(0, 0.9, 0.3); cad.add(costas);
+    const pe = new T.Mesh(new T.CylinderGeometry(0.04, 0.04, 0.42, 8), mat("#6B7280", { metalness: 0.7 })); pe.position.y = 0.22; cad.add(pe);
+    e.cadeiras.push({ nome: r.nome, x, z: z + 0.78, aprox: z + 1.9, corredor: CORREDOR(z) });
+    OBST.push([x - 0.85, z - 0.5, x + 0.85, z + 0.5]);
+  });
+  equipas.set(a.par, e);
+}
+
+function desenharEquipa(e, d) {
+  const rs = d.robos.filter((r) => r.par === e.a.par), r0 = rs[0]; if (!r0) return;
+  const lucro = rs.reduce((s, r) => s + r.lucro, 0), comp = rs.filter((r) => r.comprado).length;
+  const ctx = e.placa.ctx; ctx.clearRect(0, 0, 1024, 256);
+  ctx.fillStyle = "rgba(20,16,14,.92)"; ctx.strokeStyle = "#C8A15A"; ctx.lineWidth = 6;
+  ctx.beginPath(); ctx.roundRect(6, 6, 1012, 244, 26); ctx.fill(); ctx.stroke();
+  ctx.textAlign = "center"; ctx.fillStyle = "#E9C77B"; ctx.font = "800 92px Outfit"; ctx.fillText(e.a.nome, 512, 112);
+  ctx.font = "600 46px Inter"; ctx.fillStyle = Math.abs(lucro) < 0.005 ? "#CBD5E1" : lucro > 0 ? "#34D399" : "#F87171";
+  ctx.fillText(`${rs.length} robôs · ${comp} a trabalhar · ${usd(lucro)}`, 512, 200);
+  e.placa.t.needsUpdate = true;
+  // gráfico da moeda nos monitores
+  const m = e.monitor.ctx, v = r0.recente, lo = Math.min(...v), hi = Math.max(...v), sp = hi - lo || 1, sobe = v[v.length - 1] >= v[0];
+  m.fillStyle = "#07101F"; m.fillRect(0, 0, 256, 160);
+  m.fillStyle = "#E2E8F0"; m.font = "700 22px Inter"; m.fillText(r0.par.replace("USDT", ""), 12, 28);
+  m.fillStyle = sobe ? "#34D399" : "#F87171"; m.font = "600 20px Inter"; m.fillText(`${fmt(r0.preco, r0.preco > 100 ? 0 : r0.preco > 1 ? 2 : 4)} $`, 110, 28);
+  m.strokeStyle = sobe ? "#34D399" : "#F87171"; m.lineWidth = 3; m.beginPath();
+  v.forEach((p, i) => { const x = 10 + (i / (v.length - 1)) * 236, y = 150 - ((p - lo) / sp) * 104; i ? m.lineTo(x, y) : m.moveTo(x, y); }); m.stroke();
+  e.monitor.t.needsUpdate = true;
+  for (const [ecra, nome] of e.monitores) { const r = rs.find((q) => q.nome === nome); ecra.material.color.setScalar(r && r.comprado ? 1.25 : 0.35); }
+}
+
+// ---------- robôs ----------
+function criarRobo(r) {
+  const g = new T.Group(); g.scale.setScalar(ESC_ROBO); cena.add(g);
+  const corpoMat = mat(r.cor, { roughness: 0.35, metalness: 0.25 }), branco = mat("#E8EDF5", { roughness: 0.3, metalness: 0.2 }), escuro = mat("#1E293B", { roughness: 0.5 });
+  const tronco = new T.Group(); g.add(tronco);
+  const corpo = redondo(0.62, 0.7, 0.42, 0.13, corpoMat); corpo.position.y = 0.88; tronco.add(corpo);
+  const letra = tela(128, 128, (ctx) => { ctx.fillStyle = "#0A0F1A"; ctx.font = "800 92px Outfit"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(r.letra, 64, 70); }).t;
+  const peito = new T.Mesh(new T.PlaneGeometry(0.34, 0.34), new T.MeshStandardMaterial({ map: letra, transparent: true })); peito.position.set(0, 0.9, 0.215); tronco.add(peito);
+  const cabeca = new T.Group(); cabeca.position.y = 1.5; tronco.add(cabeca);
+  cabeca.add(redondo(0.58, 0.46, 0.48, 0.14, branco));
+  const visor = redondo(0.46, 0.24, 0.06, 0.05, escuro); visor.position.set(0, 0, 0.23); cabeca.add(visor);
+  const olhoMat = brilho("#34D399", 2.2), olhos = [];
+  for (const s of [-1, 1]) { const o = new T.Mesh(new T.SphereGeometry(0.045, 12, 8), olhoMat); o.position.set(s * 0.1, 0.01, 0.27); cabeca.add(o); olhos.push(o); }
+  const antena = new T.Mesh(new T.CylinderGeometry(0.015, 0.015, 0.22, 6), branco); antena.position.y = 0.34; cabeca.add(antena);
+  const bola = new T.Mesh(new T.SphereGeometry(0.06, 12, 8), brilho(r.cor, 2)); bola.position.y = 0.47; cabeca.add(bola);
+  const membro = (x, y, comp, raio, m, pai) => { const piv = new T.Group(); piv.position.set(x, y, 0); const c = new T.Mesh(new T.CapsuleGeometry(raio, comp, 4, 10), m); c.position.y = -comp / 2 - raio * 0.5; c.castShadow = true; piv.add(c); pai.add(piv); return piv; };
+  const bracos = [membro(-0.4, 1.12, 0.34, 0.075, corpoMat, tronco), membro(0.4, 1.12, 0.34, 0.075, corpoMat, tronco)];
+  const pernas = [membro(-0.15, 0.55, 0.34, 0.09, escuro, g), membro(0.15, 0.55, 0.34, 0.09, escuro, g)];
+  g.traverse((o) => { o.userData.robo = r.nome; });
+  const div = document.createElement("div"); div.className = "rotulo";
+  const rot = new CSS2DObject(div); rot.position.set(0, 2.2, 0); g.add(rot);
+  return { r, g, tronco, cabeca, bracos, pernas, olhoMat, div, sentado: false, caminho: [], depois: null, espera: Math.random() * 3, fase: Math.random() * 10 };
+}
+
+function pontoLivre(s) {
+  for (let t = 0; t < 40; t++) {
+    const x = LOUNGE.x0 + Math.random() * (LOUNGE.x1 - LOUNGE.x0), z = LOUNGE.z0 + Math.random() * (LOUNGE.z1 - LOUNGE.z0);
+    if (!livreDe(x, z, 0.7)) continue;
+    if ([...atores.values()].some((o) => o !== s && Math.hypot((o.destino?.[0] ?? o.g.position.x) - x, (o.destino?.[1] ?? o.g.position.z) - z) < 1.6)) continue;
+    if (s && !caminhoLivre(s.g.position.x, s.g.position.z, x, z)) continue;
+    return [x, z];
+  }
+  return [-14.5, 2];
+}
+function caminhoLivre(x0, z0, x1, z1) { for (let i = 1; i < 24; i++) { const f = i / 24; if (!livreDe(x0 + (x1 - x0) * f, z0 + (z1 - z0) * f, 0.35)) return false; } return true; }
+const cadeiraDe = (s) => equipas.get(s.r.par).cadeiras.find((c) => c.nome === s.r.nome);
+
+function irSecretaria(s) {
+  const c = cadeiraDe(s), p = s.g.position;
+  const pts = [];
+  if (p.x < -6.5) pts.push([-6, c.corredor]);
+  pts.push([c.x, c.corredor], [c.x, c.aprox], [c.x, c.z]);
+  levantar(s); s.caminho = pts; s.depois = "sentar"; s.destino = pts[pts.length - 1];
+}
+function irDescansar(s) {
+  const c = cadeiraDe(s), dest = pontoLivre(null);
+  levantar(s);
+  s.caminho = [[c.x, c.aprox], [c.x, c.corredor], [-6, c.corredor], dest]; s.depois = "passear"; s.destino = dest;
+}
+function sentar(s) {
+  const c = cadeiraDe(s);
+  s.g.position.set(c.x, 0.54 - 0.55 * ESC_ROBO, c.z + 0.1); s.g.rotation.y = Math.PI; s.sentado = true; s.caminho = []; s.depois = null;
+}
+function levantar(s) { if (s.sentado) { const c = cadeiraDe(s); s.g.position.set(c.x, 0, c.aprox - 0.3); s.sentado = false; } }
+
+function animarRobo(s, dt, t) {
+  const g = s.g;
+  if (s.caminho.length) {
+    const [tx, tz] = s.caminho[0], dx = tx - g.position.x, dz = tz - g.position.z, dist = Math.hypot(dx, dz), v = 1.5 * dt;
+    const alvo = Math.atan2(dx, dz); let diff = alvo - g.rotation.y; diff = Math.atan2(Math.sin(diff), Math.cos(diff)); g.rotation.y += diff * Math.min(1, dt * 10);
+    if (dist <= v) { g.position.x = tx; g.position.z = tz; s.caminho.shift(); if (!s.caminho.length) { if (s.depois === "sentar") sentar(s); else { s.espera = 2 + Math.random() * 7; s.depois = null; } } }
+    else { g.position.x += (dx / dist) * v; g.position.z += (dz / dist) * v; }
+  } else if (!s.sentado) {
+    s.espera -= dt;
+    if (s.espera <= 0) {
+      if (s.r.comprado) irSecretaria(s);
+      else { const d = pontoLivre(s); s.caminho = [d]; s.destino = d; s.depois = "passear"; }
+    }
+  }
+  const anda = s.caminho.length > 0, w = t * 9 + s.fase;
+  if (s.sentado) {
+    s.pernas.forEach((p) => (p.rotation.x = -Math.PI / 2 + 0.15));
+    s.tronco.position.y = -0.08;
+    s.bracos.forEach((b, i) => (b.rotation.x = -1.15 + (parado ? 0 : Math.sin(t * 22 + i * 1.6) * 0.12)));
+    s.cabeca.rotation.y = Math.sin(t * 0.7 + s.fase) * 0.15; s.cabeca.rotation.x = 0.12;
+  } else if (anda) {
+    s.pernas[0].rotation.x = Math.sin(w) * 0.6; s.pernas[1].rotation.x = -Math.sin(w) * 0.6;
+    s.bracos[0].rotation.x = -Math.sin(w) * 0.5; s.bracos[1].rotation.x = Math.sin(w) * 0.5;
+    s.tronco.position.y = Math.abs(Math.sin(w)) * 0.05; s.cabeca.rotation.set(0, 0, 0);
+  } else {
+    s.pernas.forEach((p) => (p.rotation.x *= 0.85)); s.bracos.forEach((b) => (b.rotation.x *= 0.85));
+    s.tronco.position.y = Math.sin(t * 2 + s.fase) * 0.012;
+    s.cabeca.rotation.y = Math.sin(t * 0.5 + s.fase) * 0.5; s.cabeca.rotation.x = 0;
+  }
+}
+
+function rotulo(s) {
+  const r = s.r, c = Math.abs(r.lucro) < 0.005 ? "neutro" : r.lucro > 0 ? "sobe" : "desce";
+  s.div.className = `rotulo ${c}${selecionado === r.nome ? " sel" : ""}`;
+  s.div.innerHTML = `<b>${usd(r.lucro)}</b><span style="color:${r.cor}">${esc(r.nome)}</span>`;
+  s.olhoMat.color.set(r.comprado ? "#34D399" : "#FBBF24").multiplyScalar(2.2);
+}
+
+// ---------- ficha do robô (ao clicar) ----------
+function mostrarFicha(nome) {
+  selecionado = nome;
+  const f = document.getElementById("ficha"), s = atores.get(nome);
+  for (const o of atores.values()) rotulo(o);
+  if (!s) { f.hidden = true; return; }
+  const r = s.r;
+  f.hidden = false;
+  f.innerHTML = `<button class="fechar" aria-label="Fechar">×</button>
+    <div class="who"><span class="dot" style="background:${r.cor}">${esc(r.letra)}</span><div>${esc(r.nome)}<div class="muted" style="font-size:13px;font-weight:400">${esc(r.par.replace("USDT", ""))} · ${esc(r.nome_est)}</div></div></div>
+    <div class="row"><span class="val">${fmt(r.valor)} €</span><span class="pl ${tom(r.lucro)}">${usd(r.lucro)} · ${pct(r.pct)}</span></div>
+    <div class="muted" style="font-size:14px">${r.comprado ? (r.fracao < 0.95 ? `A trabalhar: comprado com ${fmt(r.fracao * 100, 0)}% do dinheiro dele.` : "A trabalhar: comprado.") : "Fora do mercado, à espera de uma tendência de subida."}</div>
+    <div class="muted" style="font-size:13px">${esc(r.txt)} · ${r.ops.length} operações</div>`;
+  f.querySelector(".fechar").onclick = () => mostrarFicha(null);
+}
+
+function vistaGeral(inicio = false) {
+  // afasta a câmara quando o ecrã é estreito, para caber a sala toda
+  const k = Math.max(1, (mundo.clientWidth < 640 ? 1.0 : 1.3) / Math.max(mundo.clientWidth / mundo.clientHeight, 0.4));
+  camera.position.set(-2 * k, 25 * k, 35 * k - 1);
+  controls.target.set(0, 0, -1);
+  if (!inicio) mostrarFicha(null);
+}
+
+// ---------- ciclo ----------
+function ajustar() {
+  const w = mundo.clientWidth, h = mundo.clientHeight;
+  renderer.setSize(w, h); composer.setSize(w, h); rotulos.setSize(w, h);
+  camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+
+let ultimoLED = 0;
+function ciclo() {
+  const dt = Math.min(relogio.getDelta(), 0.1), t = relogio.elapsedTime;
+  for (const s of atores.values()) animarRobo(s, parado ? 0 : dt, t);
+  if (selecionado && atores.get(selecionado)) {
+    const p = atores.get(selecionado).g.position;
+    controls.target.lerp(new T.Vector3(p.x, 1, p.z), 0.06);
+  }
+  if (t - ultimoLED > 1 / 24) { desenharLED(parado ? 0 : t); ultimoLED = t; }
+  controls.update();
+  composer.render();
+  rotulos.render(cena, camera);
+  requestAnimationFrame(ciclo);
+}
+
+// ---------- clique para escolher um robô ----------
+function cliques() {
+  const ray = new T.Raycaster(), ptr = new T.Vector2(); let baixo = null;
+  renderer.domElement.addEventListener("pointerdown", (e) => (baixo = [e.clientX, e.clientY]));
+  renderer.domElement.addEventListener("pointerup", (e) => {
+    if (!baixo || Math.hypot(e.clientX - baixo[0], e.clientY - baixo[1]) > 6) return;
+    const b = renderer.domElement.getBoundingClientRect();
+    ptr.set(((e.clientX - b.left) / b.width) * 2 - 1, -((e.clientY - b.top) / b.height) * 2 + 1);
+    ray.setFromCamera(ptr, camera);
+    const alvo = ray.intersectObjects([...atores.values()].map((s) => s.g), true)[0];
+    if (alvo) { mostrarFicha(alvo.object.userData.robo); controls.autoRotate = false; document.getElementById("btnRodar").classList.remove("on"); }
+  });
+  document.getElementById("btnGeral").onclick = () => vistaGeral();
+  document.getElementById("btnRodar").onclick = (e) => { controls.autoRotate = !controls.autoRotate; e.currentTarget.classList.toggle("on", controls.autoRotate); };
+}
+
+// ---------- ligar aos dados ----------
+let ANDARES_3D = [];
+let pronto = false;
+function iniciarCena(d) {
+  const pares = [...new Set(d.robos.map((r) => r.par))];
+  ANDARES_3D = pares.map((par) => ({ par, nome: NOME_MOEDA[par] || par.replace("USDT", ""), cor: d.robos.find((r) => r.par === par).cor, robos: d.robos.filter((r) => r.par === par) }));
+  montar();
+  for (const r of d.robos) {
+    const s = criarRobo(r); atores.set(r.nome, s);
+    if (r.comprado) sentar(s); else { const [x, z] = pontoLivre(s); s.g.position.set(x, 0, z); s.g.rotation.y = Math.random() * 6.28; }
+  }
+  cliques();
+  new ResizeObserver(ajustar).observe(mundo); ajustar();
+  pronto = true;
+  requestAnimationFrame(ciclo);
+}
+
+function atualizarCena(d) {
+  try {
+    if (!pronto) iniciarCena(d);
+  } catch (e) {
+    mundo.innerHTML = `<p class="muted" style="padding:24px">O escritório 3D não abriu neste aparelho (${esc(e.message)}). Os números abaixo continuam certos.</p>`;
+    pronto = "falhou";
+  }
+  if (pronto !== true) return;
+  ledDados = d;
+  for (const e of equipas.values()) desenharEquipa(e, d);
+  for (const r of d.robos) {
+    const s = atores.get(r.nome); if (!s) continue;
+    s.r = r; rotulo(s);
+    const quer = r.comprado, aCaminho = s.depois === "sentar";
+    if (quer && !s.sentado && !aCaminho) irSecretaria(s);
+    if (!quer && (s.sentado || aCaminho)) irDescansar(s);
+  }
+  if (selecionado) mostrarFicha(selecionado);
 }
 
 // ---------- painel ----------
@@ -554,15 +780,14 @@ async function atualizar() {
   try {
     const q = new URLSearchParams(location.search).get("desde");
     const d = await calcular(/^\d{4}-\d{2}-\d{2}$/.test(q || "") ? q : null);
-    desenhar(d);
+    atualizarCena(d);
     painel(d);
   } catch (e) {
     document.getElementById("rodape").textContent = `Sem ligação aos preços (${e.message}). Tento outra vez daqui a um minuto.`;
   }
 }
-atualizar();
-setInterval(atualizar, 60000);
-}
+document.fonts.ready.then(() => { atualizar(); setInterval(atualizar, 60000); });
+
 </script>
 </body>
 </html>
